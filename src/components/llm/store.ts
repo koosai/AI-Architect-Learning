@@ -1,12 +1,12 @@
 // src/components/llm/store.ts
-// 本地持久化：API Key 等只存浏览器 localStorage，绝不上传。
+// 本地持久化：仅在用户主动选择后，才把 API Key 持久化到浏览器。
 import type { LlmState, LlmConfig } from './types';
 
 const KEY = 'aia.llm.v1';
 const empty: LlmState = { configs: [], activeId: null };
 
 function canUse(): boolean {
-  return typeof window !== 'undefined' && !!window.localStorage;
+  return typeof window !== 'undefined';
 }
 
 export function loadState(): LlmState {
@@ -25,7 +25,10 @@ export function loadState(): LlmState {
 export function saveState(state: LlmState): void {
   if (!canUse()) return;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    window.localStorage.setItem(KEY, JSON.stringify({
+      ...state,
+      configs: state.configs.map(c => c.rememberKey ? c : {...c, apiKey: ''}),
+    }));
   } catch {
     /* quota / private mode — silently ignore */
   }

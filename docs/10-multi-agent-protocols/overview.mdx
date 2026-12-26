@@ -63,6 +63,12 @@ import ChapterMeta from '@site/src/components/ChapterMeta';
 | M10L11 | [多 Agent 评测与安全](./multi-agent-eval-safety) | 系统级评测、错误传播控制、安全 |
 | M10L12 | [Capstone：构建多 Agent 系统](./capstone-multi-agent) | 组装可靠的协作系统 |
 
+## 设计练习 · 区分委派与工具调用
+
+采购助手通过 A2A 把比价任务交给供应商分析 Agent，后者通过 MCP 调用只读库存工具。画出两个边界，分别标注谁发现能力、谁批准操作、谁可以取消任务。Agent Card 描述能力，不能替代服务端授权。
+
+让比价任务进入等待补充信息的状态，再模拟重复通知和取消后迟到的结果。以任务 ID 和事件标识去重，保留审计记录，取消后不得触发采购。工具失败与委派任务失败分开统计。对接时记录双方的规范版本，核对 [A2A 规范](https://a2a-protocol.org/latest/specification/) 和 [MCP 工具定义](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)。
+
 ## 月末产出
 
 一套"多 Agent 工程"的可跑实现（单/多 Agent 决策、按角色分离权限、Supervisor 编排、结构化黑板通信、并行扇出聚合、提议-批评循环、路由 Agent、冲突投票仲裁、能力发现协议、跨 Agent 成本聚合与全局停止），以及"给定一个任务，能判断该不该用多 Agent、并设计出一个可靠可控可评测的协作系统"的能力。

@@ -103,7 +103,11 @@ export default function PercentileLab(): JSX.Element {
         })}
       </div>
       <div style={{ fontSize: '0.82rem', color: 'var(--comp-text-muted)', lineHeight: 1.4 }}>
-        💡 <strong>架构心智</strong>：试着加入 1-2 个“长尾请求”。你会发现**平均值和 p50 (中位数) 几乎没有变化**，但 **p90 和 p99 会立即飙升**。在实际的高并发架构中，如果 1% 的请求极慢，虽然“平均延迟”好看，但对于访问几十个服务的用户来说，最终体验就是 100% 变慢。所以架构设计必须“看分位数，而非平均值”。
+        <strong>最近秩法</strong> · 将 {sorted.length} 个样本升序排列，p90 取第 {Math.ceil(0.9 * sorted.length)} 项，
+        p99 取第 {Math.ceil(0.99 * sorted.length)} 项。重置后加入一个慢请求，均值会明显上升，
+        p90 仍是 8 ms，p99 变成最慢的那次。小样本的 p99 很不稳定。
+        若并行等待 50 次独立调用全部完成，单次慢请求概率为 1%，至少一次慢的概率为
+        1 − 0.99⁵⁰ ≈ 39.5%。调用相关或提前返回时，需要重新建模。
       </div>
     </div>
   );

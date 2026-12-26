@@ -350,15 +350,15 @@ vercel.seed_page("/home", "Content_v1", revalidate=10)
 
 # 2. 时钟走到 t=5 (在10秒生存期内)，用户发起查询，应该 Cache Hit 命中
 vercel.clock = 5
-vercel.request_page("/home")
+assert vercel.request_page("/home") == "Content_v1"
 
 # 3. 时钟走到 t=12 (已超出10秒生存期)，用户发起查询，应触发 SWR 异步重建并立返 v1 的 stale 值
 vercel.clock = 12
-vercel.request_page("/home")
+assert vercel.request_page("/home") == "Content_v1"
 
 # 4. 时钟走到 t=15 (在 t=12 时已完成重建)，用户再次查询，此时应能直接读取到重建后的 v2 新页面
 vercel.clock = 15
-vercel.request_page("/home")
+assert vercel.request_page("/home") == "Content_v2"
 print("[Gate] 不可变构建产物与边缘ISR验证成功")
 `}
 />

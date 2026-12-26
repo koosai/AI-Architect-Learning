@@ -305,9 +305,9 @@ timeline
 
 <GuidedExercise
   title="练习指引：手写 PII 敏感脱敏、堆栈 Fingerprint 归一化与 Issue 聚合仿真"
-  goal="构建包含 `RelayProxy` 和 `SentryBackend` 的仿真系统。1. 模拟收到 3 个 Event：`Event 1` (包含密码 `password=secret123`), `Event 2` (相同的崩溃，但内存地址和密码不同), `Event 3` (另一种不同的 Exception)。2. `RelayProxy` 执行 PII 脱敏（将密码清洗为 `[FILTERED]`）。3. 提取 Exception 类型与 Frame 函数名生成 SHA1 Fingerprint。4. 验证 `Event 1` 和 `Event 2` 被归平合并为同一个 `Issue A`（计数变为 2），`Event 3` 归平为 `Issue B`。"
+  goal="构建包含 `RelayProxy` 和 `SentryBackend` 的仿真系统。1. 模拟收到 3 个 Event：`Event 1` (包含密码 `password=secret_123`), `Event 2` (相同的崩溃，但内存地址和密码不同), `Event 3` (另一种不同的 Exception)。2. `RelayProxy` 执行 PII 脱敏（将密码清洗为 `[FILTERED]`）。3. 提取 Exception 类型与 Frame 函数名生成 SHA1 Fingerprint。4. 验证 `Event 1` 和 `Event 2` 被归平合并为同一个 `Issue A`（计数变为 2），`Event 3` 归平为 `Issue B`。"
   hints={[
-    'PII 脱敏：`re.sub(r"password=\w+", "password=[FILTERED]", raw_str)`。',
+    'PII 脱敏：`re.sub(r"password=[^\\s&]+", "password=[FILTERED]", raw_str)`。',
     '指纹计算：`hashlib.sha1(f"{type}:{module}.{func}".encode()).hexdigest()`。'
   ]}
   steps={[
@@ -317,7 +317,7 @@ timeline
     '观察控制台输出，验证 `Event 1` 和 `Event 2` 成功合并为同一个 Issue，且密码被成功抹去。'
   ]}
   checks={[
-    '敏感参数 `password=secret123` 在脱敏后被替换为 `[FILTERED]`。',
+    '敏感参数 `password=secret_123` 在脱敏后被替换为 `[FILTERED]`。',
     '相同报错但动态内存地址不同的 2 个 Event 被成功归平合并为同一个 Issue，验证 Fingerprint 逻辑正确。'
   ]}
 />
@@ -326,7 +326,7 @@ timeline
 在下方控制台中调试 Sentry 堆栈脱敏与 Fingerprint 指纹归平仿真代码，观察错误海啸中的数据提炼：
 
 <PyRunner
-  expect="错误指纹聚合与洪峰削峰验证成功"
+  expect="事件脱敏与错误指纹聚合验证成功"
   rows={25}
   code={`import re
 import hashlib
@@ -346,9 +346,9 @@ class Event:
 
 class RelayProxy:
     def scrub_pii(self, text: str) -> str:
-        # 正则表达式剥离敏感 PII 数据 (如密码和 Token)
-        text = re.sub(r'password=[\w]+', 'password=[FILTERED]', text)
-        text = re.sub(r'Bearer\s+[\w\.]+', 'Bearer [FILTERED]', text)
+        # 仅覆盖示例日志格式，实际采集应优先对结构化字段使用允许列表
+        text = re.sub(r'password=[^\\s&]+', 'password=[FILTERED]', text)
+        text = re.sub(r'Bearer\\s+[^\\s]+', 'Bearer [FILTERED]', text)
         return text
 
     def compute_fingerprint(self, event: Event) -> str:
@@ -404,7 +404,12 @@ fp3 = relay.compute_fingerprint(evt3)
 print(f"📩 原始消息脱敏后: '{msg3}' | 计算指纹 Key: {fp3[:8]}")
 backend.process_event(fp3, evt3, msg3)
 
-print("\\n[Result] 错误指纹聚合与洪峰削峰验证成功")
+assert msg1 == msg2 == "User auth failed with password=[FILTERED]"
+assert relay.scrub_pii("Bearer demo.token-1") == "Bearer [FILTERED]"
+assert fp1 == fp2 != fp3
+assert len(backend.issues) == 2 and backend.issues[fp1]["count"] == 2
+
+print("\\n[Result] 事件脱敏与错误指纹聚合验证成功")
 `}
 />
 

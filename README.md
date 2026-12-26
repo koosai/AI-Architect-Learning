@@ -15,7 +15,7 @@
 ---
 
 <p align="center">
-  <b>170 篇课程正文 + 102 个 Atlas 生产级案例（合计 270+ 篇深度文档），<br/>本地完全离线部署，配 1,107 张零缺陷架构图与全套可运行交互实验室。</b>
+  <b>152 节可记录进度的课程（含导读） + 102 个 Atlas 生产级案例（另含总览、术语表等，全站 273 篇 MDX），<br/>本地完全离线部署，配有架构图与页内交互实验室。</b>
 </p>
 
 </div>
@@ -29,7 +29,7 @@
 - 🎓 **它教什么** —— 从编程基本功 → 分布式系统 → 云原生 → LLM/RAG/Agent，一条**12 个月**的完整成长路线。
 - 🏛️ **它拿什么当教材** —— **102 个真实生产系统**的深度架构拆解（ChatGPT、Spanner、12306、vLLM、Signal、Kubernetes…），每个案例都是一道"系统设计题"的完整答案。
 - 🐍 **它怎么让你练** —— 页内浏览器直接跑 Python（一致性哈希、令牌桶、Raft 选主…），外加 **154 个零依赖本地测试**，`python3` 一键验证。
-- 🛡️ **凭什么可信** —— 每个案例 **≥2 条已核实的一手来源**、**0 编造引用**，并由**可在 CI 上运行的质量门禁**强制守护，回退即变红。
+- 🛡️ **凭什么可信** —— 案例应给出可核查的一手来源。CI 检查引用结构和示例输出，具体论述需结合原文核对。
 
 ---
 
@@ -39,11 +39,11 @@
 
 ```mermaid
 graph TD
-    A["📖 170 篇核心系统架构教材<br/>(保留原创精髓，绝不随意删除)"] --> D["🏛️ AI 架构师交互式学习站"]
+    A["📖 152 节核心系统架构课程<br/>(保留原创精髓，绝不随意删除)"] --> D["🏛️ AI 架构师交互式学习站"]
     B["🛠️ 22 个高保真 React 交互组件<br/>(Tradeoff 雷达 / 流程动画 / 模拟器 / 测验)"] --> D
     C["🐍 页内 Pyodide Python 实验环境<br/>(无须配置环境，浏览器离线即跑)"] --> D
     E["🏛️ Atlas 102 个真实系统深度案例<br/>(ChatGPT, Spanner, 12306, vLLM 等)"] --> D
-    F["🛡️ 可运行质量门禁 + labs 测试<br/>(CI 强制：可信度 / 判分 / 实验路径)"] --> D
+    F["🛡️ 可运行质量门禁 + labs 测试<br/>(CI 检查实验输出与路径)"] --> D
 
     style D fill:#4f46e5,stroke:#3730a3,color:#fff,stroke-width:2px
     style A fill:#0284c7,stroke:#0369a1,color:#fff
@@ -57,12 +57,12 @@ graph TD
 
 | 亮点维度 | 特色说明 |
 | :--- | :--- |
-| **全图解架构** | 全站包含 **1,107 张精准 Mermaid 架构图**（C4 容器图、时序图、思维导图、状态机），经过 AST 编译器 100% 零缺陷验证。 |
+| **全图解架构** | 全站包含 **1,107 张精准 Mermaid 架构图**（C4 容器图、时序图、思维导图、状态机），可在课程中对照实验阅读。 |
 | **页内 Python 实验室** | 内置基于 Wasm/Pyodide 的 `<PyRunner />` 运行器，无需安装本地 Python，直接在浏览器中跑一致性哈希、令牌桶算法与分布式事务仿真。 |
 | **本地可运行 labs** | `labs/` 下 **154 个零依赖 Python 测试**，跨 12 个月主题，`python3 labs/run_all.py` 一键跑通，把"看懂"变成"能跑通"。 |
 | **权衡探索与系统模拟** | 包含 `<TradeoffExplorer />`（架构维度雷达与取舍对比）、`<SystemSimulator />`（算法模拟）、`<CompareSlider />`（新旧架构滑动对比）等交互神器。 |
 | **102 系统 Atlas 案例库** | 涵盖 **Tier1~Tier3 共 102 个业界经典与最新系统**（LLM 基础设施、高并发电商、内核操作系统、分布式数据库等），每案配 `<ResearchNote />` 一手来源研究卡。 |
-| **可信度硬门禁 + 100% 离线** | 每案 ≥2 条已核实一手来源、0 编造引用，由 CI 门禁守护；所有资源、Pyodide 运行时与搜索索引本地托管，断网秒开。 |
+| **课程门禁与离线学习** | CI 检查课程结构、实验路径和运行结果。Pyodide 与搜索索引随站点构建，外部资料和在线 AI 仍需网络。 |
 
 ---
 
@@ -231,8 +231,8 @@ npm run quality-gate:report   # 只报告不阻断（存量治理用）
 
 ### 2. 来源可信度纪律
 
-- **102 / 102** 个 Atlas 案例均配 `<ResearchNote />`，每张卡片 `href` 指向**已核实的一手来源**（原始论文、官方工程博客、协议规范）。
-- 全站 **0 条编造/占位引用**；权威官方单主题站在白名单内显式放行。
+- **102 / 102** 个 Atlas 案例均配 `<ResearchNote />`，更新时请核对原始材料与具体论述是否一致（原始论文、官方工程博客、协议规范）。
+- 门禁可以发现部分空泛链接，来源真实性仍需人工核查。
 - 事实核查过程见 [`reports/atlas-factcheck.md`](reports/atlas-factcheck.md)。
 
 ### 3. labs 本地可运行实验室
@@ -247,7 +247,17 @@ python3 labs/month05/m5l11_raft_election/test_election.py   # 或单跑某一个
 
 ### 4. CI 自动守护
 
-`.github/workflows/quality-gate.yml` 在改动 `docs/**`、`labs/**` 或门禁自身时触发，任何新引入的上述缺陷都会让 PR 变红。
+`.github/workflows/quality-gate.yml` 在 PR、主分支推送、每日定时和手动触发时执行严格检查、Python 实验、类型检查、生产构建和 Chromium 回归。使用 Node 24 和 Python 3.12。在仓库根目录完成安装和构建后，可在独立 Python 环境运行：
+
+```bash
+python3 -m pip install playwright==1.56.0
+python3 -m playwright install chromium
+python3 scripts/browser_checks.py
+```
+
+如使用系统 Chromium，可指定环境变量 `CHROMIUM_PATH`。测试使用根路径构建，检查静态 HTML、学习流程以及所有页内 Python 默认代码。在全新 Worker 中执行每个实验，超时 30 秒。Worker 能保持页面响应，不提供针对不可信代码的安全沙箱。
+
+课程按预备月和 12 个学习月组织。进度分母只计 01–12 目录内的正文与导读，排除 overview 和案例库。修改文件名、标题或排序后请重启开发服务器以重新生成目录。测验记录最高成绩，标记完成与测验分开计分，均保存在当前浏览器。
 
 ---
 
@@ -260,7 +270,7 @@ python3 labs/month05/m5l11_raft_election/test_election.py   # 或单跑某一个
 ```bash
 git clone https://github.com/koosai/AI-Architect-Learning.git
 cd AI-Architect-Learning
-npm install
+npm ci
 ```
 
 ### 2. 启动本地实时预览
@@ -275,7 +285,7 @@ npm start
 ```bash
 npm run build
 ```
-> 在 `build/` 产出编译后的纯静态文件，经过 Mermaid AST 与 MDX 严格校验，确保 0 Error。
+> 在 `build/` 产出静态文件。默认站点地址为本地开发地址。发布前设置 `SITE_URL` 为真实站点源地址（含协议，不含路径），如部署到子目录，还需设置 `BASE_URL` 为以斜杠开头、结尾的路径。在 CI 中可使用仓库变量 `SITE_URL`。
 
 ### 4. 本地完全离线预览
 

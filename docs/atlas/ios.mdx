@@ -372,7 +372,7 @@ normal_stages = [
     BootStage("iOS Kernel (XNU)", "hash_xnu_v1.0", "hash_xnu_v1.0")
 ]
 sim_ok = iOSSecureBootChainSimulator(normal_stages)
-sim_ok.boot()
+assert sim_ok.boot()
 
 print("\\n\\n" + "="*50 + "\\n\\n")
 
@@ -383,7 +383,7 @@ tampered_stages = [
     BootStage("iOS Kernel (XNU)", "hash_xnu_v1.0", "hash_xnu_v1.0")
 ]
 sim_fail = iOSSecureBootChainSimulator(tampered_stages)
-sim_fail.boot()
+assert not sim_fail.boot()
 print("[Gate] 安全启动链与沙箱权限验证成功")
 `}
 />

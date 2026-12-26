@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useDoc } from '@docusaurus/plugin-content-docs/client';
+import { load, recordQuiz, save } from '../progress/progressStore';
 import styles from './styles.module.css';
 
 interface Question {
@@ -13,6 +15,8 @@ interface QuizCardProps {
 }
 
 export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
+  const {metadata: {id}} = useDoc();
+  const [notice, setNotice] = useState('');
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOptIdx, setSelectedOptIdx] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -27,11 +31,11 @@ export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
   //   1. numeric index (answer: 1)         -> used by the vast majority of chapters
   //   2. full option text (answer: "先查缓存…") -> exact string match
   //   3. option letter  (answer: "B")      -> match the option whose text starts with "B." / "B、" / "B)"
-  let correctOptIdx = 0;
+  let correctOptIdx = -1;
   if (typeof question.answer === 'number') {
     correctOptIdx = question.answer;
-  } else {
-    const target = question.answer.toString().trim();
+  } else if (typeof question.answer === 'string') {
+    const target = question.answer.trim();
     // (2) exact full-text match
     let idx = question.options.findIndex((opt) => opt.trim() === target);
     // (3) single-letter answer matching a lettered option prefix ("B" -> "B. …")
@@ -40,6 +44,10 @@ export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
       idx = question.options.findIndex((opt) => letterRe.test(opt.trim()));
     }
     if (idx !== -1) correctOptIdx = idx;
+  }
+
+  if (!Number.isInteger(correctOptIdx) || correctOptIdx < 0 || correctOptIdx >= question.options.length) {
+    return <p role="alert">第 {currentIdx+1} 题答案配置有误，请反馈给课程维护者。</p>;
   }
 
   const handleSelect = (idx: number) => {
@@ -55,8 +63,12 @@ export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
     updatedHistory[currentIdx] = selectedOptIdx;
     setAnswersHistory(updatedHistory);
 
-    if (selectedOptIdx === correctOptIdx) {
-      setScore((prev) => prev + 1);
+    const nextScore = score + Number(selectedOptIdx === correctOptIdx);
+    setScore(nextScore);
+    if (updatedHistory.every(answer => answer !== null)) {
+      const updated = recordQuiz(load(), id, nextScore, questions.length);
+      setNotice(save(updated) ? '已保存本课最佳成绩 · ' + updated.quiz[id].score + '/' + questions.length
+        : '保存失败，请检查浏览器存储权限。');
     }
   };
 
@@ -122,6 +134,7 @@ export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
         </div>
       )}
 
+      {notice && <p role="status">{notice}</p>}
       <div className={styles.footer}>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button className={styles.navBtn} onClick={handlePrev} disabled={currentIdx === 0}>

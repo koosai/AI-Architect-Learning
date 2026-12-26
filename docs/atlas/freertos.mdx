@@ -419,6 +419,7 @@ scheduler.create_task("Task_C_High", priority=5)
 
 # 5. 再次触发 SysTick 中断 (应当保持运行高优先级任务 C，不会回退到低优先级)
 scheduler.tick_interrupt()
+assert scheduler.current_task.name == "Task_C_High"
 print("[Gate] 抢占式优先级调度与内存受限验证成功")
 `}
 />

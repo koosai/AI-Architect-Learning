@@ -256,7 +256,7 @@ graph TD
   Root_KDF -->|"3. 派生新链条密钥"| ChainKey_N[("新链密钥 (Chain Key N_0)")]:::kdf
   
   subgraph KDF_Chain ["对称 KDF 消息棘轮链 (单向演进)']"]
-    ChainKey_N -->|"4. KDF 步进 1"| MsgKey_0[("消息密钥 0 (Message Key 0)<br/>(使用后立刻物理删除!)")]:::kdf
+    ChainKey_N -->|"4. KDF 步进 1"| MsgKey_0[("消息密钥 0 (Message Key 0)<br/>(使用后移除缓存项)")]:::kdf
     ChainKey_N -->|"4. KDF 步进 1"| ChainKey_N1[("Chain Key N_1")]:::kdf
     
     ChainKey_N1 -->|"5. KDF 步进 2"| MsgKey_1[("消息密钥 1 (Message Key 1)")]:::kdf
@@ -330,7 +330,7 @@ graph TD
     Derive2 -->|"5. 写入加密暂存表"| SQLiteRow["SQLite 缓存: { index_1: MsgKey_1 }"]:::cache
   end
   
-  SQLiteRow -->|"6. 迟到的消息 2 到达, 命中提取并解密"| Decrypt2["解密消息 2 成功，随即物理删除该缓存行！"]
+  SQLiteRow -->|"6. 迟到的消息 2 到达, 命中提取并解密"| Decrypt2["解密消息 2 成功，随即移除该缓存项"]
 ```
 
 ---
@@ -452,7 +452,7 @@ Signal 协议安全架构在实际设计与异常处理中，深度应用了以�
 1.  **单向哈希链状态转移模式**（参见 [存储与数据安全](../03-data-cache-queue/transactions-isolation.mdx) 章节）：
     *   对称 KDF 棘轮通过单向提取（HKDF-Extract）保证状态只能单向推进而不可逆回溯，是分布式事务和保密系统中经典的“审计不可逆数据链模式（One-way Chain Pattern）”。
 2.  **异步缓存自愈置换模式**（参见 [高性能数据缓存](../03-data-cache-queue/cache-problems.mdx) 章节）：
-    *   乱序消息到达时，丢包密钥被强行剥离暂存并在解密后即刻物理擦除，应用了缓存设计中的“短期租约与即时销毁模式（Transient Cache Pattern）”，限制了泄露风险面。
+    *   乱序消息到达时，丢包密钥被强行剥离暂存并在解密后移除缓存项，应用了缓存设计中的“短期租约与即时销毁模式（Transient Cache Pattern）”，限制了泄露风险面。
 3.  **零信任对等分发模式**（参见 [系统网络与通信](../01-foundations/programming-systems-primer.mdx) 章节）：
     *   客户端将公钥束寄存到外部 Prekey 服务器，整个通信链路只允许端点（手机）加解密，中介只做路由，是典型的“零信任端到端架构（Zero-trust End-to-End Pattern）”。
 4.  **有限状态自愈自纠模式**（参见 [分布式协调](../05-core-components/consensus-coordination.mdx) 章节）：
@@ -494,32 +494,20 @@ Signal 协议在追求顶级保密隐私、计算性能开销以及用户离线�
 ## 10. 如果是你来设计：双棘轮 KDF 消息演进与乱序密钥缓存仿真器
 
 ### 场景设想
-在 Signal 协议的接收端底层：
-*   我们要模拟发送/接收双棘轮中，**对称 KDF 链（Symmetric KDF Chain）的滚动与丢包乱序密钥缓存机制**。
-*   为了在 Pyodide 环境中无第三方依赖且稳定运行，我们采用** Diffie-Hellman（基于质数模幂运算）**来模拟非对称密钥协商，并用**单向哈希函数 `hash(key + context)`** 来模拟单向 KDF 链的密钥滚动。
-*   我们要实现以下核心算法：
-    1.  `kdf_step(chain_key)`：单向步进，接收当前 Chain Key，返回下一代 `(next_chain_key, message_key)`。
-    2.  `process_incoming_message(msg_index, ciphertext, sender_dh_pub)`：
-        *   当收到一条消息，其 index 标记大于当前期待的 index 时（说明中间发生丢包乱序），KDF 链向前步进，将跳过的所有 `Message Key` **锁入本地的一个缓存字典（Skipped Keys Cache）**中。
-        *   使用正确的 `Message Key` 解密当前消息。
-        *   当迟到的消息终于到达时，首先检查缓存字典，如果命中，解密并**立刻在物理上删除该缓存项**，自证前向安全。
 
-请你用 Python 实现这套精巧的 Double Ratchet 丢包容错与安全擦除仿真器。
+三条消息按 0、2、1 的顺序到达。本实验只展示同一接收链的缓存状态变化，使用占位消息，不实现生产协议的密钥协商、认证加密或安全擦除。Python 的 `del` 删除字典项，无法保证相应的物理内存被覆盖。
 
 <GuidedExercise
-  title="基于 Python 的双棘轮丢包容错与密钥缓存仿真"
-  goal="实现对称 KDF 链演进、乱序丢包检测、跳过密钥暂存 SQLite 风格缓存，并在延迟包到达解密后即刻执行密钥擦除自愈。"
+  title="跟踪乱序接收的缓存状态"
+  goal="分清已经处理的消息和仍在等待的消息。"
   steps={[
-    '步骤 1: 编写单向 KDF 滚动函数 `kdf_step`。通过 `hash(current_key + bytes(idx))` 派生下一代 Chain Key 与 Message Key。',
-    '步骤 2: 模拟 Alice 连续向 Bob 发送 4 条消息（index 分别为 0, 1, 2, 3）。',
-    '步骤 3: 模拟网络发生乱序丢包：Bob 率先收到了 index=2 的第 3 条消息。',
-    '步骤 4: 编写 `process_incoming` 接收逻辑。Bob 发现当前期待 index 是 0，而收到的是 2，触发 KDF 空转，计算出 index=0 和 index=1 的 Message Keys 并将其塞入 `skipped_message_keys` 字典暂存，然后用 index=2 的 key 完成解密。',
-    '步骤 5: 模拟 5 分钟后，迟到的 index=1 消息到达。Bob 的引擎直接从 `skipped_message_keys` 缓存字典中取出 Key 解密，并用 `del` 关键字将其在物理内存中彻底销毁。验证此时缓存中已无该 Key。'
+    '先接收 0，确认缓存为空。',
+    '收到 2 时，记录暂时跳过的 1。',
+    '补收 1，移除对应缓存项。'
   ]}
   checks={[
-    '确认在乱序收到 index=2 的消息时，Bob 的缓存里安全暂存了 index=0 和 index=1 的消息密钥',
-    '验证迟到的 index=1 消息到达后成功利用缓存解密，并且缓存中对应的 key 随即被物理删除（del）',
-    '确认当控制台打印出“✅ 双棘轮 KDF 演进与丢包密钥缓存验证成功！”字样时，状态机工作正常'
+    '收到 2 后只缓存 1，已经处理的 0 不应再次进入缓存。',
+    '补齐后缓存为空。'
   ]}
 />
 
@@ -555,9 +543,9 @@ class DoubleRatchetSimulator:
             msg_key = self.skipped_message_keys[msg_index]
             print(f"      [⚡ 缓存命中]: 命中丢包密钥缓存！提取 index={msg_index} 的 Message Key.")
             decrypted = self.mock_decrypt(ciphertext, msg_key)
-            # 前向安全：使用后立刻物理删除
+            # 使用后移除缓存项
             del self.skipped_message_keys[msg_index]
-            print(f"      [🗑️ 物理擦除]: 彻底从本地安全缓存中抹除 index={msg_index} 的密钥！")
+            print(f"      [🗑️ 缓存更新]: 从字典中移除 index={msg_index} 的密钥！")
             return decrypted
 
         # 情况 B: 收到未来的消息，说明中间发生丢包乱序，需要空转 KDF 链并将跳过的 Key 锁入缓存
@@ -590,33 +578,25 @@ class DoubleRatchetSimulator:
 alice_start_ck = "alice_session_chain_key_root_001"
 bob_simulator = DoubleRatchetSimulator(alice_start_ck)
 
-# 仿真 Alice 发送了 4 条消息的 key (使用同等 KDF 链在 Alice 端演进)
-# 我们手动算出 4 条消息对应的密文 (这里简化为密文占位符)
+# 我们模拟 3 条消息对应的密文 (这里简化为密文占位符)
 print("--- 步骤 1: 正常顺序接收第 1 条消息 (index=0) ---")
 res0 = bob_simulator.receive_message(0, "Alice_Msg_A")
+assert not bob_simulator.skipped_message_keys
 print(f"  结果: {res0}")
 
 print("\\n--- 步骤 2: 发生网络大丢包！Bob 错过了第 2 条，直接收到了第 3 条消息 (index=2) ---")
 res2 = bob_simulator.receive_message(2, "Alice_Msg_C")
+assert set(bob_simulator.skipped_message_keys) == {1}
 print(f"  结果: {res2}")
 print(f"  此时本地丢包密钥缓存表内容: {list(bob_simulator.skipped_message_keys.keys())}")
 
 print("\\n--- 步骤 3: 5分钟后，迟到的第 2 条消息 (index=1) 终于到达 ---")
 res1 = bob_simulator.receive_message(1, "Alice_Msg_B")
 print(f"  结果: {res1}")
-print(f"  解密后本地丢包密钥缓存表内容: {list(bob_simulator.skipped_message_keys.keys())} (应只剩 index=0，index=1已被删除)")
+print(f"  解密后本地丢包密钥缓存表内容: {list(bob_simulator.skipped_message_keys.keys())} (应为空，0 已按序接收，1 已补齐)")
 
-# 自验证判定
-# 1. 收到消息 2 时成功触发 KDF 步进并将 index=0, 1 的 key 暂存
-# 2. 消息 1 迟到送达时利用缓存成功解密并将其彻底物理删除
-if (1 in bob_simulator.skipped_message_keys or 
-    2 in bob_simulator.skipped_message_keys):
-    # 此时 index=1 应该被删了, 且 index=2 本就不在暂存区
-    print("\\n[❌ 验证失败]")
-elif 0 in bob_simulator.skipped_message_keys and len(bob_simulator.skipped_message_keys) == 1:
-    print("\\n[✅ 验证成功]: 双棘轮 KDF 演进与丢包密钥缓存验证成功！")
-else:
-    print("\\n[❌ 验证失败]")
+assert not bob_simulator.skipped_message_keys
+print("双棘轮 KDF 演进与丢包密钥缓存验证成功")
 `}
 />
 
@@ -676,11 +656,11 @@ else:
       options: [
         'A. 直接将乱序的消息 3 丢弃，并强迫 Alice 从消息 1 开始重发所有聊天记录',
         'B. 临时关闭加密引擎，对乱序消息采用明文传输解套',
-        'C. 接收端发现 index 不匹配时，主动让 KDF 接收链向前空转，计算出被跳过的消息密钥（如 MsgKey_2）并锁入本地加密的“丢包密钥缓存区”（SQLite/SQLCipher 密文表）中以供迟到的包解密，解密使用后立刻执行物理擦除（del）',
+        'C. 接收端为跳过的消息暂存密钥，迟到的消息处理后移除对应缓存项',
         'D. 依赖服务端的 Kafka 进行强一致队列整流，客户端不负责任何容错'
       ],
       answer: 2,
-      explain: '这是双棘轮经典的丢包处理。为了能解密未来包，KDF 链必须前行，但被跳过包的密钥必须剥离并锁入本地加密暂存表中。一旦迟到包用完该 key，立刻在物理上擦除，完美兼顾了乱序容错与前向安全。'
+      explain: '跳过的消息可能稍后才到。实际系统还应限制缓存数量与保留时间。删除字典项不等同于安全擦除内存。'
     }
   ]}
 />

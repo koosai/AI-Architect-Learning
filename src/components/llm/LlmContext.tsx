@@ -38,7 +38,10 @@ export function LlmProvider({ children }: { children: React.ReactNode }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
-    setState(loadState());
+    const initial = loadState();
+    setState(initial);
+    // Remove legacy plaintext keys from storage after hydration.
+    if (initial.configs.some(c => c.apiKey && !c.rememberKey)) saveState(initial);
     setReady(true);
   }, []);
 
@@ -48,16 +51,16 @@ export function LlmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const save = useCallback((cfg: LlmConfig) => {
-    persist(upsertConfig(loadState(), cfg));
-  }, [persist]);
+    persist({...upsertConfig(state, cfg), activeId: cfg.id});
+  }, [persist, state]);
 
   const remove = useCallback((id: string) => {
-    persist(removeConfig(loadState(), id));
-  }, [persist]);
+    persist(removeConfig(state, id));
+  }, [persist, state]);
 
   const setActive = useCallback((id: string) => {
-    persist({ ...loadState(), activeId: id });
-  }, [persist]);
+    persist({ ...state, activeId: id });
+  }, [persist, state]);
 
   const openConfig = useCallback((id?: string) => {
     setEditingId(id ?? null);

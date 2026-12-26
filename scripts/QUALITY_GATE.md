@@ -15,6 +15,8 @@ labs 不存在、`expect` 校验被复制粘贴、来源用域名首页占位—
 | 级别 | 规则 | 含义 |
 |---|---|---|
 | **P0** | `LAB-REF` | 教材中引用的 `labs/...` 实验路径必须真实存在。缺失 = 学员一上手即 `No such file or directory`。 |
+| **P1** | `PY-ESCAPE` | 避免 MDX 模板字符串吞掉 Python 正则中的常见反斜杠转义。 |
+| **P1** | `GATE-CHECK` | 使用 `[Gate]` 成功标记的实验须在标记之前断言结果。具体断言的正确性由运行测试和人工审查验证。 |
 | **P1** | `EXPECT-DUP` | 同一 `expect` 校验串被 ≥3 个不相干文件复制粘贴 = 招牌"运行即验证"形同虚设。 |
 | **P1** | `QUIZ` | QuizCard 数字 `answer` 须落在选项区间、选项 ≥2（防"字母答案判错"类静默 bug）。 |
 | **P1** | `TRADEOFF` | TradeoffExplorer `scores` 长度须 == `dimensions` 长度、分值统一 0–5 刻度。 |
@@ -39,13 +41,7 @@ node scripts/quality-gate.mjs --json          # 追加机器可读 JSON（始终
 
 ## CI 接入
 
-`.github/workflows/quality-gate.yml` 在改动 `docs/**`、`labs/**` 或门禁自身时触发。
-
-**治理期策略**：当前内容仍有存量 P0/P1 违规（labs 整体缺失、52 处 expect、占位引用），
-CI 暂用 `--report-only` 保证"可见但不红"，并把报告作为 artifact 上传。
-
-**存量清零后**：把 workflow 里那一步改为 `npm run quality-gate`（去掉 `--report-only`），
-门禁即转为硬卡——任何新引入的上述缺陷都会让 PR 变红。
+每个 PR、主分支推送、定时或手动任务都会运行严格模式（P0/P1 阻止通过）、本地实验、类型检查和生产构建，再由 Chromium 验证页内实验和学习流程。浏览器测试的运行步骤见 README。静态提示与实际运行结果分别报告。
 
 ## 基线与治理进度
 
@@ -54,8 +50,6 @@ CI 暂用 `--report-only` 保证"可见但不红"，并把报告作为 artifact 
 | 初始 (建门禁时) | 1 | 37 | 56 | labs 全缺；52 处 expect 复制粘贴；多处全占位来源 |
 | 补硬伤第一批 | 1 | **0** | 56 | 52 处 expect 全部修到与真实输出一致（EXPECT-DUP 清零）；9 处"全占位来源"P1 清零 |
 | labs 全量补齐 | **0** | **0** | 56 | 12 个月 + Atlas 引用共 298 条路径全部落地，154 个 test 均 `python3` 跑通 |
+| 引入浏览器回归 | 0 | 0 | 6 | 运行时拼接的输出由浏览器另行核对 |
 
-**当前 P0 = P1 = 0。** 剩余仅 P2=56 提示级（EXPECT-SOUND 运行时拼接的静态误报 + 边缘首页引用）。
-P2=56 主要为 `EXPECT-SOUND` 静态提示（expect 由运行时 f-string 拼接，非硬伤）与边缘首页引用，属"人工/执行核对"级。
-
-> 门禁说明：`EXPECT-SOUND` 是静态检查，看不到运行时输出，对 f-string/多参数 print 会误报，故列 P2 不作硬门禁；可靠的复制粘贴信号由 `EXPECT-DUP`(P1) 兜底。
+静态检查无法推断所有动态输出，也不能验证来源是否支持正文结论。修改引用时请人工核对原始材料。

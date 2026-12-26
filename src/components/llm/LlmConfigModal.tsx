@@ -16,7 +16,7 @@ const blank = (): LlmConfig => {
 };
 
 export default function LlmConfigModal() {
-  const { configOpen, editingId, state, closeConfig, save, setActive } = useLlm();
+  const { configOpen, editingId, state, closeConfig, save } = useLlm();
   const [form, setForm] = useState<LlmConfig>(blank);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -27,11 +27,11 @@ export default function LlmConfigModal() {
     const existing = state.configs.find((c) => c.id === editingId);
     setForm(existing ? { ...existing } : blank());
     setResult(null); setShowKey(false);
-  }, [configOpen, editingId]);
+  }, [configOpen, editingId, state.configs]);
 
   const pickProvider = (id: ProviderId) => {
     const p = PROVIDER_PRESETS.find((x) => x.id === id)!;
-    setForm((f) => ({ ...f, provider: id, baseUrl: p.baseUrl, model: p.model, label: '我的 ' + p.name }));
+    setForm((f) => ({ ...f, provider: id, apiKey: '', rememberKey: false, baseUrl: p.baseUrl, model: p.model, label: '我的 ' + p.name }));
     setResult(null);
   };
 
@@ -43,7 +43,6 @@ export default function LlmConfigModal() {
 
   const onSave = () => {
     save(form);
-    setActive(form.id);
     closeConfig();
   };
 
@@ -112,7 +111,7 @@ export default function LlmConfigModal() {
 
           <label className={styles.field}>
             <span>Base URL / Endpoint</span>
-            <input value={form.baseUrl} onChange={(e) => { setForm((f) => ({ ...f, baseUrl: e.target.value })); setResult(null); }} placeholder={preset.baseUrl} spellCheck={false} />
+            <input value={form.baseUrl} onChange={(e) => { setForm((f) => ({ ...f, baseUrl: e.target.value, apiKey: '', rememberKey: false })); setResult(null); }} placeholder={preset.baseUrl} spellCheck={false} />
           </label>
 
           <div className={styles.formGrid2}>
@@ -128,9 +127,12 @@ export default function LlmConfigModal() {
             </label>
           </div>
 
-          <div className={styles.note}>
-            🔒 API Key 通过浏览器 <b>localStorage</b> 保存在本机，不会发送到任何第三方服务器（仅直连你填写的 Endpoint）。
-          </div>
+          <label className={styles.note}>
+            <input type="checkbox" checked={!!form.rememberKey}
+              onChange={e => setForm({...form, rememberKey: e.target.checked})} />
+            在此浏览器记住 API Key（明文存储，请勿在共享设备开启）
+          </label>
+          <p>默认刷新后清除密钥。更改地址后需重新输入密钥，测试和对话会把密钥发送到指定的服务地址，请先核对。</p>
 
           <div className={styles.actions}>
             <button className={`${styles.testBtn} ${result?.ok ? styles.testOk : ''}`} onClick={runTest} disabled={testing}>

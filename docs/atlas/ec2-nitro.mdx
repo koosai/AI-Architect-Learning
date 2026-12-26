@@ -416,6 +416,7 @@ print("\\n" + "="*70 + "\\n")
 sim_nitro = CloudHostSimulator("AWS_Nitro")
 sim_nitro.run_simulation_cycle()
 sim_nitro.show_statistics()
+assert sim_nitro.hypervisor_tax_cycles < sim_kvm.hypervisor_tax_cycles and sim_nitro.ebs_write_queue <= sim_kvm.ebs_write_queue
 print("[Gate] 虚拟化卸载与EBS队列处理验证成功")
 `}
 />

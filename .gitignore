@@ -25,3 +25,7 @@ mermaid_errors.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Generated course catalog
+/src/data/lessons.json
+__pycache__/

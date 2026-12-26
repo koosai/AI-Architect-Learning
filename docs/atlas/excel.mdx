@@ -321,25 +321,25 @@ timeline
 
 理解依赖图与拓扑重算的最好方式是写一个支持公式引用的表格求值器。
 
-在下方练习中，实现包含 AST 简单引用抽取、有向图构建、Kahn 算法拓扑排序与循环依赖熔断的核心逻辑。
+在下方练习中，实现包含 单元格引用提取、有向图构建、Kahn 算法拓扑排序与循环依赖熔断的核心逻辑。
 
 <GuidedExercise
   title="练习指引：写一个带拓扑排序与环路熔断的表格引擎"
   goal="构建微型 Excel 单元格计算内核，实现输入公式（如 =A1+B1）的依赖关系提取与拓扑重算，若出现循环引用需准确抛出异常阻止求值。"
   hints={[
-    '你可以使用正则 `[A-Z]+\d+` 从公式文本（如 `=A1*B1+C2`）中快速拉取依赖节点名。',
+    '你可以使用正则 `[A-Z]+[0-9]+` 从公式文本（如 `=A1*B1`）中快速拉取依赖节点名。',
     '入度（In-degree）字典初始化：所有单元格入度设为 0。每当发现依赖，被依赖的节点出度加 1，当前节点的入度加 1。',
     '环路检测：在运行拓扑排序后，如果排出的顺序序列节点个数少于表格中已注册单元格的总数，即可断定图中存在环路。'
   ]}
   steps={[
     '设计 `Cell` 实体结构，存储单元格的原始公式/数值、计算出的实际 Value 以及依赖边。',
-    '实现 `ExcelEngine` 类，包含 `set_cell(name, expr)` 和 `calculate()` 方法。',
+    '实现 `MiniExcelEngine` 类，包含 `set_cell(name, expr)` 和 `calculate()` 方法。',
     '在 `calculate()` 中，先构建入度表，接着执行基于队列的 Kahn 拓扑排序算法。',
-    '按照拓扑序，对公式使用 Python 的 `eval()` 进行求值，并使用实际计算出的数值替换公式里的单元格 ID 字符串。'
+    '按照拓扑序，解析两个操作数与一个加号或乘号，查找已算出的单元格值，并拒绝未支持的表达式。'
   ]}
   checks={[
     '输入 A1=10, B1=20, C1==A1+B1, D1==C1*2，重算后 D1 的值正确计算出 60。',
-    '故意构造循环依赖 A1==B1+1, B1==A1-1，系统能安全识别并在 calculate() 时抛出 ValueError 错误。'
+    '故意构造循环依赖 A1==B1+1, B1==A1+1，系统能安全识别并在 calculate() 时抛出 ValueError 错误。'
   ]}
 />
 
@@ -362,7 +362,7 @@ class Cell:
     def parse_dependencies(self):
         # 简单公式语法分析：提取大写字母+数字的依赖关系
         if isinstance(self.expr, str) and self.expr.startswith("="):
-            self.dependencies = re.findall(r'[A-Z]+\d+', self.expr)
+            self.dependencies = re.findall(r'[A-Z]+[0-9]+', self.expr)
         else:
             self.dependencies = []
 
@@ -406,17 +406,20 @@ class MiniExcelEngine:
         for name in topo_order:
             cell = self.cells[name]
             if isinstance(cell.expr, str) and cell.expr.startswith("="):
-                # 提取公式内容（去除等号 =）
-                eval_str = cell.expr[1:]
-                # 将公式引用的单元格替换为其已经算好的真实数值
-                for dep in cell.dependencies:
-                    dep_val = str(self.cells[dep].value if self.cells[dep].value is not None else 0)
-                    eval_str = eval_str.replace(dep, dep_val)
-                # 使用 Python eval 动态求值
-                try:
-                    cell.value = eval(eval_str)
-                except Exception as e:
-                    cell.value = "#VALUE!"
+                # 教学子集：仅接受两个单元格或非负整数之间的加法、乘法
+                operand = r"([A-Z]+[0-9]+|[0-9]+)"
+                match = re.fullmatch(operand + r"([+*])" + operand, cell.expr[1:])
+                if not match:
+                    raise ValueError("不支持的公式: " + cell.expr)
+                def resolve(token):
+                    if token.isdigit():
+                        return int(token)
+                    if token not in self.cells:
+                        raise ValueError("未知单元格: " + token)
+                    return self.cells[token].value
+                left, op, right = match.groups()
+                a, b = resolve(left), resolve(right)
+                cell.value = a + b if op == "+" else a * b
             else:
                 cell.value = cell.expr
                 
@@ -434,22 +437,24 @@ excel.set_cell("C1", "=A1+B1")
 excel.set_cell("D1", "=C1*2")
 
 print("--- 执行拓扑重排与求值 ---")
-try:
-    calc_seq = excel.calculate()
-    print(f"求值排队序列：{calc_seq}")
-    print(f"C1 的计算值 (期望 200) = {excel.cells['C1'].value}")
-    print(f"D1 的计算值 (期望 400) = {excel.cells['D1'].value}")
-except ValueError as e:
-    print(e)
+calc_seq = excel.calculate()
+assert excel.cells["C1"].value == 200 and excel.cells["D1"].value == 400
+print(f"求值排队序列：{calc_seq}")
+print(f"C1 的计算值 (期望 200) = {excel.cells['C1'].value}")
+print(f"D1 的计算值 (期望 400) = {excel.cells['D1'].value}")
 
-print("\\n--- 注入循环引用环路测试 A1->B1->C1->A1 ---")
+
+print("\\n--- 注入循环引用环路测试 A1->D1->C1->A1 ---")
 # 更改公式使其陷入环路: A1 依赖 D1
 excel.set_cell("A1", "=D1+5")
 try:
     excel.calculate()
 except ValueError as e:
+    assert "循环引用检测" in str(e)
     print(e)
     print("✅ 循环依赖检测成功！引擎成功识别闭环并执行安全熔断。")
+else:
+    raise AssertionError("未检出循环依赖")
 print("[Gate] 依赖图重算与循环依赖熔断验证成功")
 `}
 />

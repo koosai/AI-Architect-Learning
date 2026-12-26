@@ -1,6 +1,6 @@
 ---
 sidebar_position: 43
-title: Slack：工作区分片与万亿长连接实时通信架构
+title: Slack：工作区分片与长连接实时通信架构
 description: 深度解析 Slack 的协作通信架构：工作区分片（Workspace Sharding）数据库底座、基于 WebSocket 与 Pub/Sub 的实时消息总线、以及克服大工作区广播洪峰的 Presence Bus 优化与 Flannel 边缘缓存机制。
 ---
 
@@ -15,12 +15,12 @@ import CompareSlider from '@site/src/components/CompareSlider';
 import GuidedExercise from '@site/src/components/GuidedExercise';
 import PyRunner from '@site/src/components/PyRunner';
 
-# Slack：工作区分片与万亿长连接实时通信架构
+# Slack：工作区分片与长连接实时通信架构
 
 <CaseStudyHeader
-  oneLiner="Slack 通过基于工作区分片（Workspace Sharding）的租户隔离设计与自研的 Flannel 边缘缓存网关，解决了企业级高并发长连接状态广播的洪峰瓶颈，实现了支持百万级并发、毫秒级触达的实时消息与状态总线系统。"
+  oneLiner="以工作区路由、按需订阅和 Flannel 缓存为例，分析即时通信系统如何分散写入压力并控制重连时的数据量。"
   stats={[
-    {label: '活跃连接数', value: '全球 1000 万+ 并发长连接'},
+    {label: '典型负载', value: '并发长连接与重连突发'},
     {label: '分片机制', value: 'Workspace Sharding (工作区隔离)'},
     {label: '核心协议', value: 'WebSocket 双向实时网络'},
     {label: '广播优化', value: 'Presence Bus (按需状态拉取与订阅)'},
@@ -38,8 +38,8 @@ import PyRunner from '@site/src/components/PyRunner';
 
 Slack 在架构设计上面临着完全不同的权衡：
 1. **工作区内的极高复杂度**：在一个大企业工作区（可能有数万员工）中，存在成百上千个公共/私有频道（Channels）。当一个用户登录时，客户端需要加载当前工作区的所有频道列表、成员列表、历史消息摘要、企业级复杂权限模型等，这使得 **<GlossaryTerm term="Client Boot Payload" definition="客户端启动载荷：指用户建立连接登录时，服务器需要一次性读取并下发给客户端的所有工作区元数据（包含所有频道、群组成员列表、自建表情等）。在超大工作区中，该载荷可高达数十兆字节，极易撑爆客户端内存并导致连接超时。">客户端启动载荷（Client Boot Payload）</GlossaryTerm>** 极为沉重。
-2. **状态广播的“马太效应”**：如果采用全局发布订阅，在一个有 5 万名成员的工作区中，当一个用户更改其“在线/离线（Presence）”状态时，若盲目地向所有成员广播该变化，将产生 $O(N^2)$ 级（即 $50000 \times 50000$）的推送流量。单次状态变动将导致数百万次长连接推送，瞬间压垮网关服务器。
-3. **企业数据隔离与合规性**：不同企业客户（特别是金融、政企类客户）要求其聊天数据必须实现彻底的物理隔离，甚至要求数据存储在特定的地理区域内。
+2. **状态广播的放大效应**：假设每人只有一个在线连接。5 万人的工作区内，一个人的状态变化若发给所有其他成员，需要推送 49,999 次，即 O(N)。如果每个人都变化一次，则要推送 N × (N − 1) 次，约 25 亿次，才达到 O(N²)。
+3. **企业数据隔离与合规性**：服务端需验证工作区成员身份与资源访问权限。部分客户还有数据驻留或独占资源要求，需要单独部署策略。
 
 为了在“高并发长连接”与“严密租户隔离”之间取得平衡，Slack 团队将**工作区（Workspace）作为核心分片键**，构建了工作区分片（Workspace Sharding）架构，并辅以 Presence Bus 状态过滤网关及 Flannel 本地缓存，攻克了实时协同的网络延迟瓶颈。
 
@@ -48,7 +48,7 @@ Slack 在架构设计上面临着完全不同的权衡：
   users="全球数十万家企业的员工，要求在千人乃至数万人通道中收发消息无延迟，且开会/在线状态秒级对齐。"
   devices="支持长连接 WebSocket 协议的 PC 桌面客户端、Web 浏览器及移动端 App，与多租户分片云端服务器的高速网络对齐。"
   goals={[
-    '工作区分片数据库：采用基于 Workspace ID 对底层 MySQL 存储节点进行横向拆分，实现业务数据的彻底物理隔离。',
+    '工作区分片数据库：采用基于 Workspace ID 对底层 MySQL 存储节点进行横向拆分，缩小常见查询的路由范围。',
     'WebSocket 实时长连接网关：构建多节点 WebSocket 集群（网关层），负责管理全球千万级客户端长连接。',
     '自研 Flannel 边缘缓存网关：在客户端与网关层之间引入 Flannel 缓存服务器，负责在边缘就近查询与缓存工作区元数据，消灭数据库 Boot 瓶颈。',
     'Presence Bus 状态总线优化：将主动推送改造为按需订阅（Subscribe-on-Demand），仅订阅用户当前屏幕可视区域内的成员状态。'
@@ -144,8 +144,8 @@ graph TB
 
 ### 4a. 基于租户（Workspace）的横向分片设计 (Workspace Sharding)
 
-在 Slack 的设计理念中，每个工作区是一个天然的闭合环境，因此系统直接使用 **Workspace ID** 作为数据库的分片键（Sharding Key）：
-1. **多租户物理隔离**：不同的工作区数据可能落地在完全独立的物理 MySQL 实例上。即便某个爆款工作区（如超大型企业）产生流量洪峰，也仅会消耗对应的特定数据库分片资源，绝不波及其他分库上的小租户。
+下面使用简化的教学模型，以 **Workspace ID** 作为数据库的分片键（Sharding Key）：
+1. **分片的边界**：多个工作区可以落在同一个分片上。热点首先影响同分片租户，也可能耗尽共享连接池。服务端要独立检查成员权限，并为热点工作区提供限流或迁移机制。
 2. **逻辑数据库路由 (Vitess)**：Slack 使用了底层分表路由引擎 **<GlossaryTerm term="Vitess" definition="一个用于对 MySQL 进行横向扩展的开源数据库中台系统。它将 MySQL 的底层复杂分片、路由、主备切换和连接池管理透明化，使应用程序可以像访问单个大型 SQL 数据库一样进行开发。">Vitess</GlossaryTerm>**。它能自动解析 SQL 中的 `workspace_id`，将查询秒级导向对应的 MySQL 实体分片。
 
 ```mermaid
@@ -242,7 +242,7 @@ $$Shard = Hash(workspace\_id) \% Shards\_Count$$
     {
       name: '全员状态主动推送 (Push-based Presence Broadcast)',
       scores: [5, 1, 1, 4, 5],
-      note: '状态极其精准，用户一上线所有人立刻秒级感应。但在大企业（数万人以上）工作区中，状态变更会导致 $O(N^2)$ 的网络流量洪峰，瞬间阻塞网关。',
+      note: '状态极其精准，用户一上线所有人立刻秒级感应。但在大企业（数万人以上）工作区中，所有成员各变更一次会导致 O(N²) 的网络流量洪峰，瞬间阻塞网关。',
       whenToUse: '仅限小型团队工作区（如成员少于 500 人）。'
     },
     {
@@ -270,7 +270,7 @@ $$Shard = Hash(workspace\_id) \% Shards\_Count$$
 
 <GuidedExercise
   title="练习指引：实现一个多租户工作区分片与隔离写入系统"
-  goal="使用一致性哈希/简单哈希取模，实现一个分片路由网关。确保不同工作区（如 W_Google, W_Apple）的数据被精准导向完全隔离的物理分片（DB Shards），并防止越权越界访问。"
+  goal="用哈希取模实现路由。即使两个工作区在同一个分片，也只允许读取经过授权的数据。"
   hints={[
     '你可以使用 Python 的 `hashlib` 计算 `workspace_id` 的 MD5，转换成整数后对 Shard 数求余数，得到 Shard ID。',
     '物理分片可用字典模拟，形如 `{0: shard_0_data, 1: shard_1_data}`。',
@@ -283,8 +283,8 @@ $$Shard = Hash(workspace\_id) \% Shards\_Count$$
     '模拟向三个不同的工作区写入数据，打印其落地的物理分片信息，并验证租户隔离安全性。'
   ]}
   checks={[
-    '多租户消息能被正确、均匀地分配在各个数据库分片实例中。',
-    '租户之间的查询被逻辑与物理严格阻断，不存在跨工作区的越权读取。'
+    '相同工作区稳定路由到同一分片，小样本无需均匀分布。',
+    '分别拒绝同分片跨租户查询和错误分片查询。'
   ]}
 />
 
@@ -292,7 +292,7 @@ $$Shard = Hash(workspace\_id) \% Shards\_Count$$
 在下方控制台中运行并修改已准备好的工作区分片路由及隔离仿真代码，体会多租户隔离的数据分布特征：
 
 <PyRunner
-  expect="工作区分片与实时消息总线验证成功"
+  expect="工作区分片与租户授权验证成功"
   rows={25}
   code={`import hashlib
 
@@ -325,7 +325,12 @@ class ShardedRouter:
         })
         print(f"[Router] 写入成功：工作区 '{workspace_id}' 的频道 '{channel}' 消息被分配至 数据库分片 {shard_id}")
 
-    def read_tenant_data(self, request_workspace_id: str, shard_id: int):
+    def read_tenant_data(self, caller, request_workspace_id, shard_id):
+        # caller 来自已验证会话，不能信任客户端自行声明的身份
+        if caller != request_workspace_id:
+            raise SecurityError("无权读取其他工作区")
+        if shard_id != self.get_shard_id(request_workspace_id):
+            raise SecurityError("路由错误")
         # 安全验证：模拟防跨租户泄露校验
         shard_data = self.db_shards[shard_id]
         if request_workspace_id not in shard_data:
@@ -354,17 +359,22 @@ google_shard = router.get_shard_id("W_Google")
 print(f"W_Google 归属分片：{google_shard}")
 
 # 读取属于自己的分片数据
-data = router.read_tenant_data("W_Google", google_shard)
+data = router.read_tenant_data("W_Google", "W_Google", google_shard)
 print(f"成功读取 W_Google 消息数：{len(data.get('general', [])) + len(data.get('tech', []))} 条")
 
-# 尝试让 W_Amazon 去跨分片读取 W_Google 的物理存储
-amazon_shard = router.get_shard_id("W_Amazon")
-try:
-    # 故意错误路由
-    router.read_tenant_data("W_Amazon", google_shard)
-except SecurityError as e:
-    print(e)
-    print("✅ 工作区分片与实时消息总线验证成功！系统成功阻断并报警跨租户未授权路由请求。")
+assert len(data["general"]) + len(data["tech"]) == 2
+assert router.get_shard_id("W_Amazon") == google_shard  # 本例刻意覆盖同分片
+for caller, target, shard in [
+    ("W_Amazon", "W_Google", google_shard),
+    ("W_Google", "W_Google", (google_shard + 1) % router.shards_count),
+]:
+    try:
+        router.read_tenant_data(caller, target, shard)
+    except SecurityError as error:
+        print(error)
+    else:
+        raise AssertionError("错误授权或错误路由未拦截")
+print("工作区分片与租户授权验证成功")
 `}
 />
 
@@ -380,12 +390,12 @@ except SecurityError as e:
       q: '在 Slack 架构中，为什么对工作区进行分片（Workspace Sharding）可以大幅缓解群聊状态变更及消息推送的全局系统压力？',
       options: [
         'A. 因为分片可以直接降低客户端的网速要求，使用户本地网络变快',
-        'B. 因为通过 Workspace ID 切分后，大企业的海量连接、消息流以及状态订阅被严格限制在局部的分片数据库与特定的 WebSocket 边缘代理内，物理上阻断了高并发流量波及其他无关联租户，实现了资源天然隔离',
+        'B. 按工作区路由能缩小常见查询范围，配合按需订阅可减少无关广播。共享分片仍需要资源配额和权限检查。',
         'C. 因为分片之后所有的频道都变成了单聊频道，消灭了群聊功能',
         'D. 仅仅是因为分片可以对聊天消息进行高级加密'
       ],
       answer: 1,
-      explain: 'Workspace Sharding 是 Slack 多租户的核心。它把一个庞大无边界的全局协作网络切成了若干个互不相交的局部子网，使得数据库写操作、WebSocket 连接的管理以及 Presence 状态广播都被局限在工作区内部，阻断了流量雪崩向全网扩散。'
+      explain: '路由定位数据，授权决定谁能读取，订阅机制控制消息分发。分片无法单独保证资源隔离。'
     },
     {
       q: 'Slack 的边缘缓存 Flannel 网关，在处理用户登录重连（Reboot）的过程中，最核心的工程贡献是什么？',
@@ -403,11 +413,11 @@ except SecurityError as e:
       options: [
         'A. 用户不需要注册即可查看所有人的在线状态',
         'B. 客户端能自动预测用户未来 10 天的上下线轨迹',
-        'C. 客户端建立长连接后，WebSocket 网关不广播全员状态，只有当特定成员出现在当前屏幕可视区域时才发起按需订阅。这种机制消灭了 O(N^2) 的全局状态变更流量，极大地减轻了网关服务器的网络带宽压力',
+        'C. 客户端建立长连接后，WebSocket 网关不广播全员状态，只有当特定成员出现在当前屏幕可视区域时才发起按需订阅。当订阅范围明显小于工作区人数时，这种机制减少了无关广播，极大地减轻了网关服务器的网络带宽压力',
         'D. 为了强迫用户必须将客户端窗口缩小以节省显存'
       ],
       answer: 2,
-      explain: '状态全局广播是聊天软件中最具破坏性的写放大因素。对于拥有数万人的超大企业，一个人的 Presence 变更如果发给所有人，会制造数百万次数据下发。按需订阅（可视区订阅）使每个 client 在同一时刻只需要订阅数十个当前屏幕可见的同事，极大地削减了无效广播流。'
+      explain: '单次状态变化全员广播需要 O(N) 次推送。若每人变化一次，全员广播总量达到 O(N²)。若每次平均仅 k 位订阅者，推送总量约为 N × k。'
     }
   ]}
 />
@@ -416,13 +426,13 @@ except SecurityError as e:
   title="Flannel:把工作区启动数据缓存到边缘"
   source="Slack 工程博客:Flannel"
   href="https://slack.engineering/flannel-an-edge-cache-for-slack/"
-  insight="Slack 客户端启动要拉整个工作区的用户/频道元数据,大工作区能拖垮启动;Flannel 是部署在边缘的缓存推荐器,按需增量下发用户可能用到的对象,把「启动即全量」变成「用到才取」;后端 MySQL 用 Vitess 按工作区分片。"
-  application="架构启示:超大租户的启动风暴要靠「边缘缓存 + 懒加载」——把冷数据留在边缘按需取,而非启动时全量灌;分片键选租户(工作区)让数据天然隔离。"
+  insight="Slack 客户端启动要拉整个工作区的用户/频道元数据,大工作区能拖垮启动;Flannel 是部署在边缘的缓存推荐器,按需增量下发用户可能用到的对象,把「启动即全量」变成「用到才取」。"
+  application="架构启示:超大租户的启动风暴要靠「边缘缓存 + 懒加载」——把冷数据留在边缘按需取,而非启动时全量灌;以工作区作路由键时仍须验证跨租户权限。"
 />
 
 ## 来源
 
-- [How Slack Scales Its Real-Time Messaging Infrastructure (Slack Engineering Blog)](https://slack.engineering/)
+- [Slack 工程博客（文章索引）](https://slack.engineering/)
 - [Flannel: An Edge Cache Recommender System for Slack's Workspace Boot Optimization](https://slack.engineering/flannel-an-edge-cache-for-slack/)
 - [Vitess: Production-Ready Horizontal Scaling for MySQL databases](https://vitess.io/docs/)
 - [Scaling Slack's Presence Bus Subscriptions System (Slack Engineering)](https://slack.engineering/scaling-slacks-presence-bus/)

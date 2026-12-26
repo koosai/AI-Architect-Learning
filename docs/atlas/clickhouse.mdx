@@ -373,7 +373,7 @@ class ClickHouseSimulator:
         self.col_timestamp = [1700000000 + i for i in range(self.row_count)]
         # 每 100 条记录包含一个 UserID=99
         self.col_userid = [99 if i % 100 == 0 else (i % 50) for i in range(self.row_count)]
-        self.col_revenue = [10.5 * (i % 5) for i in range(self.row_count)]
+        self.col_revenue = [10.5 * (1 + i % 5) for i in range(self.row_count)]
 
         # 2. 物理稀疏索引 (每 4096 行记录一个 Mark 的 UserID 极值范围)
         self.index_granularity = 4096
@@ -446,8 +446,9 @@ class ClickHouseSimulator:
 # 仿真过程
 db = ClickHouseSimulator()
 print("\\n--- 任务: 查找 UserID=99 的销售额总和 (SWR分析) ---")
-db.run_row_oriented_sum(99)
-db.run_vectorized_sparse_sum(99)
+row_total = db.run_row_oriented_sum(99)
+column_total = db.run_vectorized_sparse_sum(99)
+assert row_total == column_total and row_total > 0
 print("[Gate] 列存向量化与稀疏索引跳读验证成功")
 `}
 />

@@ -189,6 +189,14 @@ for (const file of files) {
   // ---- PyRunner 校验 (P1) ----
   const runners = extractPyRunners(content);
   for (const r of runners) {
+    // MDX evaluates JS template escapes before Python sees even a raw string.
+    if (/(?<!\\)\\[dDsSwWbB]/.test(r.code)) {
+      findings.p1.push(`[PY-ESCAPE] ${relPath}:${r.line} — 在 JS 模板中将 Python 正则的反斜杠写成双反斜杠`);
+    }
+    const gate = r.code.indexOf('[Gate]');
+    if (gate >= 0 && !/^\s*(?:assert\s+|raise AssertionError\b)/m.test(r.code.slice(0, gate))) {
+      findings.p1.push(`[GATE-CHECK] ${relPath}:${r.line} — 输出 [Gate] 之前应先断言实验结果`);
+    }
     if (!r.expect) continue;
     if (!expectUsage.has(r.expect)) expectUsage.set(r.expect, new Set());
     expectUsage.get(r.expect).add(relPath);

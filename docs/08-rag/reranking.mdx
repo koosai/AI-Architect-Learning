@@ -181,16 +181,16 @@ graph TD
   rows={38}
   expect="重排把真正相关的提到前面"
   code={`docs = {
-    "d1": "退货政策概述与适用范围",
+    "d1": "退货期限与政策概述",
     "d2": "退货需在签收后 7 天内申请，需保持商品完好",   # 真正含“几天”答案
     "d3": "退款将在审核通过后 3-5 个工作日到账",
     "d4": "配送范围与物流时效说明",
-    "d5": "退货运费由谁承担的说明",
+    "d5": "退货期限有几种例外情形",
 }
 
 # 第一阶段：快速召回（简化为关键词重叠，重点是“别漏”，召回多一些）
 def recall(query, docs, n):
-    q = set(query)
+    q = set(query.replace(" ", ""))
     scored = [(d, len(q & set(docs[d]))) for d in docs]
     return [d for d, s in sorted(scored, key=lambda x: -x[1])[:n] if s > 0]
 
@@ -211,7 +211,9 @@ cands = recall(query, docs, n=4)              # 召回 top-4（广）
 print("召回(广):", cands)
 # 重排：真正想知道“天数/期限”，d2 含“7 天内”最相关
 intent = {"7 天": 5, "天内": 5, "申请": 2, "退货": 1}
-top = rerank(query, cands, docs)
+top = rerank(intent, cands, docs)
+assert "d2" in cands, "召回漏掉了答案，先扩大候选池"
+assert cands[0] != "d2" and top[0] == "d2" and sorted(cands) == sorted(top)
 print("重排(精):", top)
 print("进上下文 top-2:", top[:2])             # d2 被提到最前
 print("重排把真正相关的提到前面")`}

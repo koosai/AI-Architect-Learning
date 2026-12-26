@@ -9,7 +9,8 @@ export interface LlmConfig {
   label: string;           // 用户起的名字，如“我的 GPT-5.5”
   provider: ProviderId;
   baseUrl: string;         // OpenAI 兼容 endpoint，例如 https://api.openai.com/v1
-  apiKey: string;          // 仅存本地
+  rememberKey?: boolean;
+  apiKey: string;
   model: string;           // 模型名
   temperature: number;     // 0–2
   maxTokens: number;

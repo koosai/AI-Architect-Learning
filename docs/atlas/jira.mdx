@@ -390,20 +390,21 @@ issue_task = Issue("JIRA-888", "Build OAuth sandbox gateway")
 
 # 2. 模拟触发
 # A. 在未分配经办人的情况下，开发人员尝试开工 (触发 Validator 校验失败)
-engine.execute_transition(issue_task, "In Progress", "Developer")
+assert not engine.execute_transition(issue_task, "In Progress", "Developer")
 
 # 设为已分配，再次尝试
 issue_task.assignee = "Alice"
-engine.execute_transition(issue_task, "In Progress", "Developer")
+assert engine.execute_transition(issue_task, "In Progress", "Developer")
 
 # B. 开发人员 Alice 尝试直接越过 Review 把工单设为 Done (触发 Condition 校验失败)
-engine.execute_transition(issue_task, "Done", "Developer")
+assert not engine.execute_transition(issue_task, "Done", "Developer")
 
 # C. 按正常流程流转到 In Review
-engine.execute_transition(issue_task, "In Review", "Developer")
+assert engine.execute_transition(issue_task, "In Review", "Developer")
 
 # D. QA 成员接手并归档完成
-engine.execute_transition(issue_task, "Done", "QA")
+assert engine.execute_transition(issue_task, "Done", "QA")
+assert issue_task.status == "Done"
 print("[Gate] 工作流状态机流转与插件隔离验证成功")
 `}
 />

@@ -44,7 +44,7 @@ Minecraft 是全球销售量最高的沙盒游戏，玩家可以在三维空间�
 Minecraft 服务端的核心设计用意在于：**从原版单线程演进为 <GlossaryTerm term="PaperMC 异步区块 I/O" definition="PaperMC 异步区块 I/O：PaperMC 社区对 Minecraft 引擎的重构。将区块从磁盘物理加载、反序列化 NBT 格式以及地形生成的昂贵开销，彻底剥离主线程，交由后台 Worker 线程池处理。主线程仅在区块就绪后进行挂载，消除了卡顿峰值 (Lag Spikes)。">PaperMC 异步区块 I/O</GlossaryTerm> 与 <GlossaryTerm term="Folia 区域多线程 (Regional Multithreading)" definition="Folia 区域多线程 (Regional Multithreading)：PaperMC 团队推出的颠覆性架构。将整张地图切分为互相不联通的独立区域 (Region Groups)。每个区域拥有一条独立的 Tick 线程，不同区域内的玩家、实体与红石完全并发计算，一举攻克了单线程 20 TPS 的物理极限。">Folia 区域多线程 (Regional Multithreading)</GlossaryTerm>**。
 - **20 TPS 50ms Tick 循环**：维持标准 20 TPS（Ticks Per Second）。每一 Tick 执行 4 步：处理玩家网络包 -> 更新实体 AI 与物理 -> 触发红石与方块 Tick -> 发送数据包。
 - **PaperMC 异步流水线**：将 Chunk 磁盘 Reads/Writes 以及地形生成解耦至后台 `Async Chunk Worker` 线程池，配合 `Netty` 异步网络框架，保护主线程 50ms 预算不超标。
-- **Folia 区域多线程（Regional Multithreading）**：基于图连通性算法，将物理上没有相互作用的 Chunk 动态合并为独立 Region，分配给不同的 CPU 线程并发执行。即使某个区域有 5000 只鸡导致卡顿，也不影响其他区域玩家流畅 20 TPS 对战！
+- **Folia 区域多线程（Regional Multithreading）**：基于图连通性算法，将物理上没有相互作用的 Chunk 动态合并为独立 Region，分配给不同的 CPU 线程并发执行。当线程池资源充足时，一个区域的实体更新超时对其他区域的影响会减小。
 
 ```mermaid
 graph TD
@@ -303,82 +303,47 @@ timeline
 
 ---
 
-## 9. 实践指引：手写 20 TPS Tick 循环、Chunk 动态加载与区域多线程卡顿隔离仿真
-
-理解 Minecraft 服务端核心架构的最佳路径是模拟在 50ms 预算内循环执行逻辑 Tick，将 Chunk 按坐标分发给不同区域的线程，并验证局部养鸡场卡顿不影响其他区域 20 TPS 的全过程。在下方练习中，通过 Python 实现简单的 Minecraft 服务端仿真器。
+## 9. 实践指引：区域 Tick 预算
 
 <GuidedExercise
-  title="练习指引：手写 20 TPS Tick 循环、Chunk 动态加载与区域多线程卡顿隔离仿真"
-  goal="构建包含 `FoliaRegionThread` 和 `MinecraftServer` 的仿真系统。1. `tick_region()`：区域 A (出生点) 仅耗时 10ms，维持 50ms 预算 Sleep (精准 20 TPS)；区域 B (养鸡场) 耗时 80ms，触发卡顿警报。2. 验证多线程隔离：区域 A 的 20 TPS 完全不受区域 B 卡顿的影响。"
-  hints={[
-    'Tick 预算：`sleep_time = max(0, 0.050 - elapsed)`。',
-    'TPS 计算：`tps = 1.0 / actual_elapsed`。'
-  ]}
+  title="比较两个区域的 Tick 进度"
+  goal="用虚拟时钟比较 50 ms 预算内和超预算的轮次，分清独立调度和共享资源竞争。"
+  hints={['本例每轮占用 max(50, 计算耗时) 毫秒。']}
   steps={[
-    '定义 `FoliaRegionThread` 模拟区域独立的 Tick 线程。',
-    '在区域 A 中配置 100 只实体，在区域 B 中配置 3000 只实体。',
-    '并发运行两个区域的 Tick 循环。',
-    '观察控制台输出，验证区域 A 保持 20 TPS，区域 B 降级但不影响区域 A。'
+    '分别给主城和农场设置四轮计算耗时。',
+    '累加每轮时长，比较两地的第四轮结束时间。',
+    '把农场第二轮从 120 ms 改成 40 ms，预测哪些断言会改变。'
   ]}
   checks={[
-    '区域 A 的 Tick 循环精准在 50ms 内完成，维持 20 TPS 稳健运行。',
-    '密集实体的区域 B 发生耗时超标，但其卡顿被成功隔离在独立线程中，验证 Folia 区域多线程优势。'
+    '默认输入中，主城四轮耗时 200 ms，农场耗时 305 ms。',
+    '能解释为什么真实共享线程池无法保证主城总能保持 20 TPS。'
   ]}
 />
 
 #### 交互式 Python 运行实验
-在下方控制台中调试 Minecraft Tick 循环与区域多线程隔离仿真代码，观察游戏服务端：
+用两个虚拟时钟观察区域调度。这里简化为每轮至少 50 ms，不模拟追赶机制、真实线程或区块 I/O。共享 CPU 饱和或跨区协调仍可能让两个区域一起变慢。
 
 <PyRunner
-  expect="区块加载与tick循环调度验证成功"
+  expect="独立区域 Tick 预算验证成功"
   rows={25}
-  code={`import time
-import threading
+  code={`# 虚拟时钟仿真：每区有独立的执行预算，不启动真实线程。
+# 假设两区不争抢 CPU，没有跨区同步，目标间隔 50 ms。
+def simulate(costs):
+    now = 0
+    finishes = []
+    for cost in costs:
+        envelope = max(50, cost)
+        now += envelope
+        finishes.append(now)
+    return finishes
 
-class FoliaRegionThread(threading.Thread):
-    def __init__(self, region_name: str, entity_count: int):
-        super().__init__()
-        self.region_name = region_name
-        self.entity_count = entity_count
-        self.running = True
-
-    def run(self):
-        print("🚀 [Folia Thread Start] 启动区域 '%s' 独立 Tick 线程 (包含 %d 个实体)..." % 
-              (self.region_name, self.entity_count))
-        
-        for tick in range(1, 3):
-            start_time = time.time()
-            
-            # 模拟实体 AI 计算耗时: 实体越多耗时越长
-            compute_time = 0.005 + (self.entity_count * 0.00002)
-            time.sleep(compute_time)
-            
-            elapsed = time.time() - start_time
-            target_budget = 0.050 # 50ms (20 TPS)
-            
-            if elapsed < target_budget:
-                sleep_needed = target_budget - elapsed
-                time.sleep(sleep_needed)
-                tps = 20.0
-                print("   ✅ [%s] Tick #%d 耗时 %.1fms -> 维持 20.0 TPS (完美 50ms 预算)" % 
-                      (self.region_name, tick, elapsed * 1000))
-            else:
-                tps = 1.0 / elapsed
-                print("   ⚠️ [%s] Tick #%d 耗时 %.1fms (超过 50ms!) -> 局部 TPS 降级为 %.1f" % 
-                      (self.region_name, tick, elapsed * 1000, tps))
-
-# 运行仿真
-print("--- 启动 Folia 区域多线程 (Regional Multithreading) 仿真 ---")
-region_spawn = FoliaRegionThread("Region_Spawn (出生点)", entity_count=100)
-region_chicken_farm = FoliaRegionThread("Region_ChickenFarm (养鸡场)", entity_count=3000)
-
-region_spawn.start()
-region_chicken_farm.start()
-
-region_spawn.join()
-region_chicken_farm.join()
-
-print("\\n[Result] 区块加载与tick循环调度验证成功")
+spawn = simulate([10, 12, 9, 15])
+farm = simulate([30, 120, 85, 30])
+print("主城每轮结束时间（ms）", spawn)
+print("农场每轮结束时间（ms）", farm)
+assert spawn == [50, 100, 150, 200]
+assert farm[1] == 170 and farm[-1] > spawn[-1]
+print("独立区域 Tick 预算验证成功")
 `}
 />
 
@@ -405,18 +370,18 @@ print("\\n[Result] 区块加载与tick循环调度验证成功")
       q: 'PaperMC 团队推出的颠覆性架构“Folia”是如何成功打破 Minecraft 单线程 20 TPS 物理天花板的？',
       options: [
         'A. 强制将所有玩家的皮肤替换为透明材质',
-        'B. 引入了“区域多线程 (Regional Multithreading)”。将地图切分为多个互相无依赖的物理区域，每个区域拥有独立的 Tick 线程。即使某个区域实体暴增发生卡顿，也被严格隔离在局部，不影响其他区域玩家流畅 20 TPS 对战',
+        'B. 对相互独立的区域并行调度 Tick，降低一个热点区域阻塞其他区域的概率',
         'C. 删除了游戏中所有的红石电路',
         'D. 将游戏画面强制降低至 8 位像素风格'
       ],
       answer: 1,
-      explain: 'Folia 实现了多线程物理隔离。通过按区域划分 independent 线程，使多核 CPU 算力得到充分释放，并成功将局部密集卡顿隔离在单个线程内。'
+      explain: 'Folia 允许独立区域在多个线程上调度。线程池、CPU 和内存仍然共享，因此不能保证所有区域都能稳定在 20 TPS。'
     },
     {
       q: '在 PaperMC 架构中，“异步区块 I/O (Async Chunk I/O)”解决了原版服务器的什么致命痛点？',
       options: [
         'A. 解决了玩家无法在水中呼吸的问题',
-        'B. 彻底消除了探索世界时的 Lag Spikes（卡顿峰值）。将从 Anvil Region (.mca) 文件读取与生成 Chunk 的昂贵磁盘 I/O 移出主线程，交由后台 Worker 线程池异步处理，保护了主线程 50ms 预算',
+        'B. 减少了探索世界时的 Lag Spikes（卡顿峰值）。将从 Anvil Region (.mca) 文件读取与生成 Chunk 的昂贵磁盘 I/O 移出主线程，交由后台 Worker 线程池异步处理，保护了主线程 50ms 预算',
         'C. 自动给所有的地下矿石加上光效',
         'D. 强制要求所有的服务器必须每周重启一次'
       ],

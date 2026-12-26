@@ -351,7 +351,7 @@ timeline
 在下方控制台中调试 Cassandra 无主一致性仿真代码，观察可调一致性参数对 CAP 定理折中的实际影响：
 
 <PyRunner
-  expect="无主复制可调一致性与提示移交验证成功"
+  expect="单副本与法定人数读对比验证成功"
   rows={25}
   code={`class ReplicaNode:
     def __init__(self, node_id: int):
@@ -472,15 +472,15 @@ print("\\n[Final Consistency Test] 仅从恢复上线的 Node_3 读取 (CL=ONE):
 # 强制只读节点 3 (仿真仅核对 1 节点)
 nodes[0].is_online = False
 nodes[1].is_online = False
-coord.read("user_profile", cl="ONE")
+assert coord.read("user_profile", cl="ONE") == ("v1", 100)
 
 # 恢复其余节点
 nodes[0].is_online = True
 nodes[1].is_online = True
 
 # 6. 执行强一致读：CL = QUORUM。此时会核对 2 个节点，自动发现 Node_3 的过期，并触发 Read Repair
-coord.read("user_profile", cl="QUORUM")
-print("[Gate] 无主复制可调一致性与提示移交验证成功")
+assert coord.read("user_profile", cl="QUORUM") == ("v2", 200)
+print("[Gate] 单副本与法定人数读对比验证成功")
 `}
 />
 

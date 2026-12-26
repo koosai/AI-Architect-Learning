@@ -391,6 +391,7 @@ if server_msg:
 # 5. 验证客户端被唤醒后，成功得到数据并恢复就绪
 if client_token.replied:
     print(f"\\n[Thread 'Dashboard_App'] 重新获得 CPU 调度，读取到应答: '{client_token.reply_data}'")
+assert client_token.replied and client_token.reply_data is not None
 print("[Gate] 微内核消息传递与确定性延迟验证成功")
 `}
 />

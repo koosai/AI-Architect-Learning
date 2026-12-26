@@ -442,11 +442,16 @@ executor.execute_one_ready_callback(worker_thread_id=1)
 
 # 此时 Worker 2 企图调度，由于 SensorGroup 上锁，它应跳过 IMU，直接调度 SLAM 任务
 print("\\n--- Worker 2 在 Worker 1 释放前调度，因 SensorGroup 上锁而跳过 IMU，执行 SLAM ---")
-executor.execute_one_ready_callback(worker_thread_id=2)
+# 单线程模拟器会立即释放组锁，在此显式模拟尚未结束的占用窗口
+executor.running_groups["SensorGroup"] = True
+assert executor.execute_one_ready_callback(worker_thread_id=2)
+assert executor.ready_callbacks == [cb_imu]
+executor.running_groups["SensorGroup"] = False
 
 # 最后再次触发调度，此时剩余的 IMU 能够被成功执行
 print("\\n--- 再次调度，执行剩余的回调 ---")
 executor.execute_one_ready_callback(worker_thread_id=1)
+assert not executor.ready_callbacks and not any(executor.running_groups.values())
 print("[Gate] 互斥回调组多线程隔离验证成功")
 `}
 />

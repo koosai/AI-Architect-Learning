@@ -29,7 +29,7 @@ function Inner() {
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', border: '1px solid var(--comp-border)', borderRadius: 11, marginBottom: 8, background: c.id === active?.id ? 'var(--comp-accent-bg)' : 'var(--comp-bg)' }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600 }}>{c.label} {c.id === active?.id && <span className={s.badgeAccent}>使用中</span>}</div>
-                <div className={s.muted} style={{ fontFamily: 'var(--ifm-font-family-monospace)' }}>{c.model} · {c.baseUrl.replace(/^https?:\/\//, '')} · sk-••••{(c.apiKey || '').slice(-4)}</div>
+                <div className={s.muted} style={{ fontFamily: 'var(--ifm-font-family-monospace)' }}>{c.model} · {c.baseUrl.replace(/^https?:\/\//, '')} · {c.apiKey ? '密钥已设置' : '未设置密钥'}</div>
               </div>
               {c.id !== active?.id && <button className={s.railLink} style={{ padding: '4px 10px' }} onClick={() => setActive(c.id)}>启用</button>}
               <button className={s.railLink} style={{ padding: '4px 10px' }} onClick={() => openConfig(c.id)}>编辑</button>

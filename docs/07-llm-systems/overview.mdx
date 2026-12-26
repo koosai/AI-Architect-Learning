@@ -57,6 +57,16 @@ import ChapterMeta from '@site/src/components/ChapterMeta';
 | M7L11 | [缓存、限流与降级](./llm-caching-resilience) | 语义缓存、限流、模型降级 |
 | M7L12 | [Capstone：构建一个 LLM 应用](./capstone-llm-app) | 组装可靠的 LLM 功能 |
 
+## 设计练习 · 将首字延迟和生成速度分开测
+
+假设一个服务的长文请求有 16K 输入、100 输出，聊天请求有 200 输入、1K 输出。两者的总 token 数不足以决定调度策略。长文的 prefill 可能让正在逐词生成的聊天请求等待。
+
+1. 对混合队列记录排队时间、首 token 延迟（TTFT）、相邻 token 间隔和 GPU 显存峰值。按输入长度分桶，观察各桶 p95。
+2. 对照试验先尝试分块 prefill，再尝试独立的 prefill 与 decode 实例池。后者需要传输 KV cache。假设每次传输 2 GiB、链路有效吞吐为 20 GiB/s，仅传输就需要约 100 ms。只有节省的等待和计算时间足以覆盖这个代价，拆分才有意义。
+3. 为交互请求试验推测解码。小模型提出候选，目标模型验证。对比每轮接受的 token 数、额外显存和端到端延迟，在低接受率任务上保留原路径。
+
+提交一张相同负载下的对照表，列出吞吐、尾延迟、每千输出 token 成本和回退条件。延伸阅读：[DistServe](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)、[Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html)。
+
 ## 月末产出
 
 一套"LLM 工程"的可跑实现（自回归生成、token 预算截断、temperature/top-p 采样、提示模板、成本估算、JSON schema 校验、KV cache 前缀复用、上下文窗口拼装、grounding 校验、评测打分、语义缓存 + 模型降级链），以及"给定一个需求，能设计一个可靠、可控成本、可评测的 LLM 功能"的能力。
@@ -65,4 +75,4 @@ import ChapterMeta from '@site/src/components/ChapterMeta';
 
 - 始终带着前六个月的工程思维：LLM 是个组件，给它加[超时/重试/熔断/降级（M5）](../core-components/circuit-breaker)、[可观测（M6L7）](../cloud-enterprise-industrial/observability-advanced)、[评测门禁（M6L6）](../cloud-enterprise-industrial/cicd-pipelines)。
 - 区分"模型能力"和"系统可靠性"：模型再强，没有评测、防护、缓存、成本控制，也做不出生产级 AI 产品。
-- 选模型默认用最新、最强的 Claude 模型（如 Opus 4.8 `claude-opus-4-8`、Sonnet 4.6 `claude-sonnet-4-6`、Haiku 4.5 `claude-haiku-4-5-20251001`），再按成本/延迟需求向下选档。
+- 先用固定评测集确定最低质量要求，再选择满足延迟和成本预算的模型。记录模型版本、评测日期和回退方案。

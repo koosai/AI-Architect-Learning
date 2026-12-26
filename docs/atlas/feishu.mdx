@@ -411,6 +411,7 @@ print("--- 测试 3: Bob 访问集团政策 ---")
 # Bob 符合 /Corp 的前缀，应继承 /Corp 的 "read"
 res_3 = evaluator.evaluate_access("Bob", "company_policy")
 print(f"=> Bob 最终权限: {res_3}\\n")
+assert (res_1, res_2, res_3) == ("write", "none", "read")
 print("[Gate] 组织权限树继承与策略解析验证成功")
 `}
 />

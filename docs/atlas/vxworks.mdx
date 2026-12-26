@@ -358,7 +358,7 @@ class MarsPathfinderSimulator:
         # 3. 核心总线线程 (高优先级)
         self.task_high = Task("Info_Bus_Task_High", priority=3, duration=2, needs_mutex=True)
         
-        self.active_tasks = [self.task_low, self.task_med, self.task_high]
+        self.active_tasks = [self.task_low]
         self.clock = 0
         self.watchdog_timer = 0
         self.watchdog_reset_limit = 5 # 连续5个时钟周期高优先级被挂起则触发看门狗重启
@@ -378,6 +378,7 @@ class MarsPathfinderSimulator:
                 
             # 2. 在第 2 个周期，高优先级信息总线任务 H 启动，试图获取 Mutex，但被阻塞
             if t == 2:
+                self.active_tasks.append(self.task_high)
                 print(f"   -> ⚡ 高优先级任务 '{self.task_high.name}' 唤醒，请求 Mutex 锁")
                 if self.mutex.owner != self.task_high:
                     self.mutex.waiting_tasks.append(self.task_high)
@@ -391,6 +392,7 @@ class MarsPathfinderSimulator:
 
             # 3. 在第 3 个周期，中优先级通信任务 M 启动就绪
             if t == 3:
+                self.active_tasks.append(self.task_med)
                 print(f"   -> 中优先级通信任务 '{self.task_med.name}' 就绪启动")
 
             # 确定当前谁可以占有 CPU 运行
@@ -430,7 +432,7 @@ class MarsPathfinderSimulator:
                 self.watchdog_timer += 1
                 print(f"   ⚠️ [Watchdog] 信息总线任务 H 仍在等待，看门狗超时计时器递增: {self.watchdog_timer}/{self.watchdog_reset_limit}")
                 if self.watchdog_timer >= self.watchdog_reset_limit:
-                    print("   💥 [Watchdog Reset] 看门狗断电重置启动！火星车系统发生死锁崩溃重启！")
+                    print("   💥 [Watchdog Reset] 看门狗断电重置启动！高优先级任务等待超时，系统重启！")
                     return False
             else:
                 self.watchdog_timer = 0
@@ -440,13 +442,14 @@ class MarsPathfinderSimulator:
 
 # 1. 模拟未开启优先级继承：导致看门狗重置
 sim_inversion = MarsPathfinderSimulator(use_priority_inheritance=False)
-sim_inversion.run_simulation()
+assert not sim_inversion.run_simulation()
 
 print("\\n" + "="*70 + "\\n")
 
 # 2. 模拟开启优先级继承：系统安全运行
 sim_safe = MarsPathfinderSimulator(use_priority_inheritance=True)
-sim_safe.run_simulation()
+assert sim_safe.run_simulation()
+assert all(task.remaining_time == 0 for task in sim_safe.active_tasks)
 print("[Gate] 硬实时优先级反转防护验证成功")
 `}
 />

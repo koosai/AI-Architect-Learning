@@ -391,6 +391,10 @@ print("\\n" + "="*70 + "\\n")
 # 2. 运行 Cloudflare Workers 倡导的 V8 Isolate 模式测试
 sim_isolate = EdgeNodeSimulator("V8_Isolate")
 sim_isolate.run_density_test()
+assert len(sim_isolate.tenants) > len(sim_vm.tenants) > 0
+for sim in [sim_vm, sim_isolate]:
+    assert sim.allocated_memory_mb <= sim.total_memory_mb
+assert sim_isolate.cold_start_penalties / len(sim_isolate.tenants) < sim_vm.cold_start_penalties / len(sim_vm.tenants)
 print("[Gate] V8 isolate多租户冷启动隔离验证成功")
 `}
 />

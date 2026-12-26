@@ -150,6 +150,8 @@ sequenceDiagram
 
 #### 3. 基于 MCP 协议的 Tool-Host-Server 解耦边界 (MCP Decoupling Boundary)
 
+以 MCP 2025-06-18 版为例，[传输规范](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)定义了 stdio 与 Streamable HTTP。后者用一个端点处理请求，响应可使用 JSON 或 SSE 流，和旧版 HTTP+SSE 双端点方案有区别。客户端可以先通过 `tools/list` 发现工具，再用 [`tools/call`](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) 调用。部署前需核对双方协商的协议版本。
+
 ```mermaid
 graph LR
     classDef host fill:#e1f5fe,stroke:#0288d1,stroke-width:1px;
@@ -163,7 +165,7 @@ graph LR
     end
 
     subgraph ProtocolLayer ["传输通道 (Transport Boundary)"]
-        JSONRPC["JSON-RPC Over stdio/SSE<br/>(mcp.tools.call)"]:::protocol
+        JSONRPC["JSON-RPC · stdio / Streamable HTTP<br/>(tools/call)"]:::protocol
     end
 
     subgraph ServerSide ["独立工具服务 (MCP Server)"]
@@ -374,12 +376,12 @@ Agent 安全事故的典型模式：给 Agent 开放了一个权限过大的工�
       q: '关于 Model Context Protocol (MCP)，以下关于其在 Agent 安全治理中扮演的角色的说法，哪一项是正确的？',
       options: [
         'A. MCP 是一种在模型内部对参数矩阵进行硬性权限加密的深度学习算法',
-        'B. MCP 将工具（Server）与模型调度器（Host）进行了解耦，但安全鉴权、预算拦截与审计通常必须由 Host 侧强行实现，因为 Server 侧无法自主约束不信任的 Host 调用',
+        'B. MCP 将工具（Server）与模型调度器（Host）进行了解耦，Host 管理审批和预算，Server 独立校验调用者的权限',
         'C. MCP 协议规定所有工具都必须部署在 Docker 容器内部，从而天然免去了 Host 侧的鉴权流程',
         'D. 只要启用了 MCP 协议，大模型就不再需要声明 Tool Schema 即可自主识别所有 API'
       ],
       answer: 1,
-      explain: 'MCP 通过标准 JSON-RPC 使得工具生态标准化，但安全的核心防线（如预算控制、人工审批挂起、敏感权限过滤）仍然是 Host 的责任。Host 是边界的看门人，Server 是工具的提供者。'
+      explain: 'MCP 通过标准 JSON-RPC 使得工具生态标准化，但安全的核心防线（如预算控制、人工审批挂起、敏感权限过滤）仍然是 Host 的责任。Host 是边界的看门人，Server 必须对具体资源执行授权。'
     }
   ]}
 />
@@ -396,7 +398,7 @@ Agent 安全事故的典型模式：给 Agent 开放了一个权限过大的工�
 - **“工具调用 M7L6 学过了，Agent 一样”**：在单次调用中，由于有开发者代码在中间控制，风险相对可控；但在 Agent 循环中，由于模型可以自主、并发地反复调用，任何轻微的偏移或多次重试都会放大风险，因此需要极其严苛的物理边界（安全隔离与预算硬限制）。
 - **“靠 prompt 让模型别调危险工具”**：大模型是非确定性的，极其容易遭到 **<GlossaryTerm term="Indirect Prompt Injection" definition="间接提示词注入：一种攻击手段，攻击者通过在 Agent 检索的外部文档、网页或邮件中嵌入恶意指令，诱导大模型在分析这些数据时执行非预期的指令或调用危险工具。">间接提示词注入 (Indirect Prompt Injection)</GlossaryTerm>** 的危害。在工具执行层依靠硬代码权限与人在回路进行拦截，是不可绕过的最后防线，绝不能依赖模型自身的“道德防线”。
 - **“给 Agent 越多越强的工具越好”**：工具集越庞大，模型进行规划时的检索和选择难度呈指数级增加，决策准确度会随之下降（被称为“工具选择迷失”）。同时，越强大的工具意味着更高的爆炸半径。架构师应秉持**最小权限原则**，精简工具集，只暴露任务必需的工具。
-- **“在 MCP Server 端做好安全校验就足够了”**：MCP Server 是无状态 of 工具暴露层，无法感知具体的 Host 执行上下文（如当前 Agent 调用的全局 Token 预算、累积步数、特定用户身份）。因此，安全拦截、人在回路授权、限额预算等看门人职责，必须且只能发生在 Host（调度端）。
+- **“在 MCP Server 端做好安全校验就足够了”**：Server 可以保留会话状态，但通常看不到整个任务的预算和用户意图。Host 应在调用前检查预算、意图和人工审批，Server 还要独立验证身份、参数和资源权限。例如用户只同意读取自己的日历，工具服务必须拒绝读取其他人的私有日历。
 
 ## 延伸阅读
 

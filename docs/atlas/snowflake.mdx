@@ -516,6 +516,8 @@ print(f"   克隆表数据 (应看到修改): {res_clone}")
 
 print("\\n--- 5. 零重分片扩容计算节点 ---")
 vw_query.resize("Large")
+assert res_orig == res1 and res_orig != res_clone
+assert vw_query.size == "Large"
 print("[Gate] 存算分离虚拟仓库弹性验证成功")
 `}
 />

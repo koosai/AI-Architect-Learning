@@ -450,6 +450,8 @@ try:
     proc_slam.read_object("h_my_buffer")
 except SecurityException as e:
     print(e)
+else:
+    raise AssertionError("权限检查未生效")
 
 # 5. 权限转授权：LidarDriver 传递句柄给 SLAM。为了安全，将其降权为【只读】，不允许 SLAM 篡改雷达数据
 print("\\n--- 2. 能力传递：LidarDriver 将只读句柄传输给 SLAM ---")
@@ -470,6 +472,8 @@ try:
     proc_slam.write_object("h_radar_read_only", "[MOCK DATA: CRITICAL PANIC]")
 except SecurityException as e:
     print(e)
+else:
+    raise AssertionError("权限检查未生效")
 
 # SLAM 企图越权向其他进程转移可写句柄，报错被拒
 print("\\n--- 4. 越权提权测试：SLAM 企图将只读句柄以 [READ, WRITE] 权限向外转移 ---")
@@ -477,6 +481,8 @@ try:
     proc_slam.transfer_handle("h_radar_read_only", proc_driver, "h_leaked_write", restrict_rights=['READ', 'WRITE'])
 except SecurityException as e:
     print(e)
+else:
+    raise AssertionError("权限检查未生效")
 
 print("\\n=== 仿真验证完毕：Zircon 能力检查机制成功拦截了全部访问漏洞！ ===")
 print("[Gate] 能力安全微内核与组件隔离验证成功")
