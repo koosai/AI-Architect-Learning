@@ -219,8 +219,8 @@ python labs/month01/l16_capstone/test_signup_service.py
 活动开抢瞬间会有大量并发请求抢有限名额，需防止超卖。
 
 ## 选项
-1. <GlossaryTerm term="Pessimistic Locking" definition="悲观锁：一种并发控制策略，假定冲突高，在读取数据时即对记录加排他锁，直到事务提交才释放。安全但阻碍并发。">悲观锁</GlossaryTerm>：每次抢名额先加锁。简单但并发低。
-2. <GlossaryTerm term="Optimistic Locking" definition="乐观锁：一种并发控制策略，假定冲突少，读数据时不加锁，仅在更新时检查在此期间是否有其他事务修改了版本/数值。若冲突则重试。">乐观锁</GlossaryTerm>（版本号）：不加锁，提交时校验版本。并发高，冲突时重试。
+1. 悲观锁：每次抢名额先加锁。简单但并发低。
+2. 乐观锁（版本号）：不加锁，提交时校验版本。并发高，冲突时重试。
 3. 原子扣减：用一条原子操作。最简单，但表达力有限。
 
 ## 决策

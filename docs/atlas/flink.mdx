@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 3 消息队列与实时流计算](../foundations/programming-systems-primer)、[Month 5 分布式快照 (Chandy-Lamport) 与 2PC 共识](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 实时数仓与 Checkpoint 状态容错](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何将无限无界数据流在分布式节点上进行毫秒级有状态计算与秒级自愈恢复的标准典范。
+本案例横跨 消息队列与实时流计算（[相关基础课](../data-cache-queue/message-queues)）、分布式快照 (Chandy-Lamport) 与 2PC 共识（[相关基础课](../core-components/consensus-coordination)）、实时数仓与 Checkpoint 状态容错。它是系统架构师研究如何将无限无界数据流在分布式节点上进行毫秒级有状态计算与秒级自愈恢复的标准典范。
 :::
 
 ## 1. 设计初衷：如何构建低延迟、有状态且防重的实时流系统？
@@ -39,7 +39,7 @@ import PyRunner from '@site/src/components/PyRunner';
 2. **处理时间（Processing Time）遭遇乱序与延迟崩溃**：网络延迟和移动端离线重连会导致日志乱序到达。如果仅按服务器接收到的“处理时间”计算窗口，会导致统计数据严重失真（如 10:00 发生的数据在 10:05 收到并算入 10:05 的窗口）。
 3. **有状态计算在节点崩溃后重复或丢数据**：流计算在内存中维护中间状态（如累计交易额）。如果算子节点突然宕机崩溃，简单重启会导致状态重置为 0（At-most-Once）或消息重复计算（At-least-Once），无法达到金融级的准确度。
 
-Flink 的核心设计用意在于：**以事件（Event）为最小粒度驱动数据流，基于 <GlossaryTerm term="Watermark (水位线)" definition="Watermark：Flink 用于衡量 Event Time 进度的单调递增时间戳标记。它随着数据流一起流转，用于告诉算子 '时间戳小于等于该 Watermark 的所有事件都已经到达'，从而安全触发乱序窗口的计算。">Watermark</GlossaryTerm> 解决乱序问题，并利用 <GlossaryTerm term="Checkpoint (检查点)" definition="Checkpoint：Flink 基于 Chandy-Lamport 算法实现的全局分布式一致性快照。作业在运行过程中定期在数据流中注入 Checkpoint Barrier (屏障)，算子在收到 Barrier 后异步将内存状态刷写保存到持久化存储中，实现秒级故障恢复。">Checkpoint</GlossaryTerm> 实现 <GlossaryTerm term="Exactly-Once (精确一次)" definition="Exactly-Once：精确一次语义。保证即使在发生节点宕机、网络故障或程序崩溃的情况下，系统最终的状态和输出结果也与没有任何故障发生、所有事件按顺序恰好被处理过一次时的结果 100% 完全一致。">Exactly-Once</GlossaryTerm> 容错**。
+Flink 的核心设计用意在于：**以事件（Event）为最小粒度驱动数据流，基于 <GlossaryTerm term="Watermark (水位线)" definition="水位线表示事件时间的进度，用于触发窗口计算。水位线推进之后仍可能收到迟到事件。">Watermark</GlossaryTerm> 处理乱序事件，并利用 <GlossaryTerm term="Checkpoint (检查点)" definition="检查点保存一致的算子状态和源进度，使作业能从成功的检查点恢复。恢复耗时取决于状态量和回放量。">Checkpoint</GlossaryTerm> 实现 <GlossaryTerm term="Exactly-Once (精确一次)" definition="故障恢复可能重放事件，但每个事件对受管理状态只产生一次效果。端到端精确一次还需要可回放的源和事务性或幂等的下游。">Exactly-Once</GlossaryTerm> 状态恢复**。若下游会发送邮件或发起扣款，还需单独设计幂等或事务提交。
 - **纯粹的事件驱动流引擎**：数据一到立刻触发 Operator 计算，不再等待微批打包，时延低至毫秒级。
 - **Event Time 与 Watermark 机制**：以事件自身产生的时间为准，通过 Watermark 容忍一定程度的乱序和迟到数据。
 - **轻量级异步屏障快照（ABS）**：在流中插入 Barrier 屏障，各节点收到 Barrier 后异步保存局部状态（State），无需停顿整条流水线。
@@ -166,7 +166,7 @@ Spark Streaming 采用把无限流切割为小微批（Micro-Batch）的思想�
 
 ```mermaid
 graph TB
-  subgraph SparkStreaming ["Spark Streaming 微批模型 (Micro-Batching)']"]
+  subgraph SparkStreaming ["Spark Streaming 微批模型 (Micro-Batching)"]
     BatchTimer["批定时器 (如每 500ms 触发一次)"]
     BatchData["打包为 RDD 离散微批文件"]
     BatchExec["提交 Spark 批处理 Task 计算"]
@@ -175,7 +175,7 @@ graph TB
     style BatchTimer fill:#ffcdd2,stroke:#c62828
   end
 
-  subgraph FlinkStream ["Flink 原生事件驱动模型 (Event-Driven)']"]
+  subgraph FlinkStream ["Flink 原生事件驱动模型 (Event-Driven)"]
     EventStream["无限事件流: (E1, E2, E3, E4..."]
     SingleOp["算子按单事件流式触发: op(Event)"]
     StateUpdate["内存 State 实时更新 + 毫秒级输出"]

@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 进程间通信与异步消息队列](../foundations/programming-systems-primer)、[Month 4 低阶设计 (LLD) 与执行器模式](../foundations/programming-systems-primer)、[Month 6 分布式发布订阅与控制死线保障](../cloud-enterprise-industrial/capstone-cloud-native)。它将帮助架构师深刻理解在大型分布式的机器人与自动驾驶软硬件协作系统中，如何建立零单点故障（No SPOF）且高优先可控的流水线通道。
+本案例横跨 [Month 1 进程间通信与异步消息队列](../foundations/programming-systems-primer)、低阶设计 (LLD) 与执行器模式（[相关基础课](../system-design-bridge/lld-classes)）、[Month 6 分布式发布订阅与控制死线保障](../cloud-enterprise-industrial/capstone-cloud-native)。它将帮助架构师深刻理解在大型分布式的机器人与自动驾驶软硬件协作系统中，如何建立零单点故障（No SPOF）且高优先可控的流水线通道。
 :::
 
 ## 1. 设计初衷：从“玩具操作系统”到“工业硬实时基座”
@@ -165,7 +165,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph ROS1 ["ROS 1 中心化注册拓扑 (中心主节点)']"]
+  subgraph ROS1 ["ROS 1 中心化注册拓扑 (中心主节点)"]
     Master["中央注册主节点 (roscore)"]
     NodeA1["Node A"]
     NodeB1["Node B"]
@@ -177,7 +177,7 @@ graph TB
     style Master fill:#ffcdd2,stroke:#c62828
   end
 
-  subgraph ROS2 ["ROS 2 去中心化 DDS 拓扑 (对等发现)']"]
+  subgraph ROS2 ["ROS 2 去中心化 DDS 拓扑 (对等发现)"]
     NodeA2["Node A (发布者)"]
     NodeB2["Node B (订阅者)"]
     

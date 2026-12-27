@@ -50,7 +50,7 @@ AI 系统的可靠性风险，很大一部分来自模型这个依赖本身：
 
 ### 深入（选学）：容量规划与 AI 的特殊性
 
-- <GlossaryTerm term="Capacity Planning (AI)" definition="AI 容量规划：预估 AI 系统的请求量、token 吞吐、并发和峰值，据此规划模型 API 配额、自托管 GPU 资源、缓存与队列，确保高峰不被限流/拖垮，同时不为闲置资源过度付费。">容量规划</GlossaryTerm>：预估请求量、token 吞吐、并发峰值，据此规划[配额、GPU 资源、缓存、队列（M5/M6 容量）](../system-design-bridge/capacity-estimation)。AI 的特殊点：容量单位常是 **token/秒**而非请求/秒（一个长请求 = 很多 token）；[GPU 资源贵且有限（M7L7 推理服务）](../llm-systems/kv-cache-serving)，自托管要平衡利用率和排队延迟。
+- <GlossaryTerm term="Capacity Planning (AI)" definition="AI 容量规划：预估 AI 系统的请求量、token 吞吐、并发和峰值，据此规划模型 API 配额、自托管 GPU 资源、缓存与队列，确保高峰不被限流/拖垮，同时不为闲置资源过度付费。">容量规划</GlossaryTerm>：预估请求量、token 吞吐、并发峰值，据此规划[M2L3 容量估算](../system-design-bridge/capacity-estimation)。AI 的特殊点：容量单位常是 **token/秒**而非请求/秒（一个长请求 = 很多 token）；[GPU 资源贵且有限（M7L7 推理服务）](../llm-systems/kv-cache-serving)，自托管要平衡利用率和排队延迟。
 - **削峰填谷**：非实时的 AI 任务（批量分析、离线生成）可以[排队异步处理（M3 队列）](../data-cache-queue/consistency-patterns)、错峰跑，避开高峰、提高资源利用率、降本——不是所有 AI 请求都要实时。
 - **可靠性 vs 成本 vs 延迟**：多冗余更可靠但更贵、更多重试更可靠但更慢——又是那个[三角权衡（M11L9、M2）](./cost-engineering)，按 SLO 和业务重要性定，别盲目堆冗余。
 - **别忘了 AI 特有的"软故障"**：传统故障是"挂了/超时"（硬故障），AI 还有"[答得不对但没报错](./evaluation-systems)"（软故障）——可靠性不只是"有没有响应"，还包括"响应质不质量"。所以 AI 可靠性要把[质量监控（M11L3）](./online-eval-feedback) 也算进来，不能只盯可用性。

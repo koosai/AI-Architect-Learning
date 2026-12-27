@@ -110,20 +110,20 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph UserAccess ["客户端与边界路由']"]
+  subgraph UserAccess ["客户端与边界路由"]
     ClientUser["访问者终端"]
     EdgeRouter["Edge 边缘请求路由器 (BGP Anycast)"]
   end
 
-  subgraph VercelEdge ["Vercel 全球边缘节点 (Edge Node)']"]
+  subgraph VercelEdge ["Vercel 全球边缘节点 (Edge Node)"]
     EdgeCache["边缘高速静态缓存 (RocksDB/Memcached)"]
     EdgeFunction["边缘重定向中间件 (V8 Isolate)"]
   end
 
-  subgraph DeployStore ["Vercel 存储与控制平面 (Cloud Core)']"]
+  subgraph DeployStore ["Vercel 存储与控制平面 (Cloud Core)"]
     RouterCatalog["路由元数据表 (Commit Hash Pointers)"]
     
-    subgraph ImmutableDeployments ["只读构建产物仓库 (S3 Bucket)']"]
+    subgraph ImmutableDeployments ["只读构建产物仓库 (S3 Bucket)"]
       Build_v1["部署包 v1 (Hash: abc) <br> (HTML / Serverless JS"]
       Build_v2["部署包 v2 (Hash: xyz) <br> (HTML / Serverless JS"]
     end

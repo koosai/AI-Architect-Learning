@@ -242,14 +242,14 @@ flowchart TD
 <QuizCard
   questions={[
     {
-      q: '在设计 RESTful API 时，如果某条路径定义为 POST /signups/123/delete，这主要违反了 REST 的哪一项核心约束？',
+      q: '若希望 HTTP 方法直接表达删除报名记录的意图，通常选择哪种接口？',
       options: [
-        '违反了无状态（Stateless）约束，因为删除操作需要在数据库保存删除痕迹。',
-        '违反了统一接口（Uniform Interface）约束，即应当使用名词资源定位（/signups/123），并通过标准的 HTTP 动作动词（DELETE）表达意图，而非将动词写进路径。',
-        '违反了分层系统（Layered System）约束，因为路径里的 POST 请求不支持重定向。'
+        'POST /signups/123/delete',
+        'DELETE /signups/123',
+        'PUT /signups/123/deleted'
       ],
       answer: 1,
-      explain: 'REST 风格规定用 URL（名词）来标识网络资源，用 HTTP 方法动词（GET/POST/PUT/DELETE）来表示对其进行的操作。/delete 是 RPC 风格的残留，不仅不符合统一接口约定，也破坏了客户端对标准 HTTP 动词所预期的幂等/安全性行为。'
+      explain: 'DELETE 直接表达删除目标资源的语义。用名词组织路径是常见设计习惯。路径里出现 delete 本身不能判定是否符合 REST，也不能决定请求是否幂等。'
     },
     {
       q: '根据 Hyrum 定律，在演进已上线的公网生产 API 时，为了不破坏依赖该服务的存量老版本 App/客户端，以下哪项演进策略是应当绝对避免的？',

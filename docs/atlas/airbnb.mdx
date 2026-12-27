@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 单体与微服务拆分粒度反思](../foundations/programming-systems-primer)、[Month 5 地理空间 Geohash 检索与分布式搜索](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 非标准商品 (Non-standard Goods) 搜索排序与推荐](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何合理控制微服务边界（避免微服务过细膨胀）以及非标电商搜推引擎的权威反思型教案。
+本案例横跨 单体与微服务拆分粒度反思（[相关基础课](../foundations/modules-and-contracts)）、地理空间 Geohash 检索与分布式搜索（[相关基础课](../data-cache-queue/indexing)）、非标准商品 (Non-standard Goods) 搜索排序与推荐（[相关基础课](../rag/reranking)）。它是系统架构师研究如何合理控制微服务边界（避免微服务过细膨胀）以及非标电商搜推引擎的权威反思型教案。
 :::
 
 ## 1. 设计初衷：如何进行微服务合理降维并打造非标房源搜推系统？
@@ -72,7 +72,7 @@ graph TD
   goals={[
     'Service Blocks 架构收敛：将散乱微服务按业务域重构为大块 Service Blocks，降低 RPC 调用开销。',
     'Geohash + Embedding 两级搜推：第一阶段 Geohash 快速定位，第二阶段 DNN 向量重排提升预订转化率。',
-    '日历防重预订绝对一致性：在预订瞬间通过分布式排他锁锁定日期，100% 杜绝双重预订。',
+    '预订时用锁减少并发争抢，并在存储层用事务或带版本的条件写校验日期是否冲突，防止锁租约过期后旧请求重复提交。',
     'Smart Pricing 动态定价：基于市场供需实时调优定价，平衡房东收益与房客入住率。'
   ]}
   constraints={[

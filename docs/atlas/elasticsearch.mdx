@@ -145,7 +145,7 @@ graph TB
     
     DataNode1 & DataNode2 <--->|"健康监测与元数据广播"| MasterNode["Master Node (主节点)<br/>负责集群状态维护与故障调度"]:::master
 
-    subgraph ShardStorage ["数据节点内部存储剖析']"]
+    subgraph ShardStorage ["数据节点内部存储剖析"]
         DataNode1 --> IndexBuffer["In-memory Index Buffer"]
         DataNode1 --> TranslogFile["Transaction Log (Translog)"]
         IndexBuffer -->|"Refresh (默认 1s)"| Segments["Lucene Segments (OS Page Cache)"]

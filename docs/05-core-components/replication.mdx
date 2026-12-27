@@ -135,11 +135,11 @@ sequenceDiagram
 ### 深入（选学）：多主、无主与法定人数
 
 - <GlossaryTerm term="Multi-Leader Replication" definition="多主复制：多个副本都能接收写（如多数据中心各有一个主），再互相同步。写延迟低、可跨区域写，但会产生写冲突，需要冲突解决策略。" >多主（multi-leader）</GlossaryTerm>：多个副本都能写（如跨数据中心），互相同步。可就近写、抗区域故障，但会有**写冲突**，需冲突解决（last-write-wins、CRDT 等）。
-- <GlossaryTerm term="Leaderless Replication" definition="无主复制：没有固定主，客户端直接向多个副本读写，用法定人数（quorum）保证一致性（Dynamo 风格）。高可用、抗故障，但一致性较弱，需读修复等机制。" >无主（leaderless，Dynamo 风格）</GlossaryTerm>：没有固定主，客户端直接向多个副本读写，靠<GlossaryTerm term="Quorum" definition="法定人数：N 个副本中，写要至少 W 个确认、读要至少 R 个响应。当 W + R > N 时，读集合与写集合必有交集，从而读到最新写——这是无主复制的一致性保证。" >法定人数（quorum）</GlossaryTerm>保证一致：N 个副本，写需 W 个确认、读需 R 个响应，只要 **W + R > N**，读写集合必有交集，就能读到最新写。调 W/R 即在一致性、延迟、可用性间滑动——这正是 [CAP/PACELC](../system-design-bridge/cap-consistency) 的工程旋钮。
+- <GlossaryTerm term="Leaderless Replication" definition="无主复制：没有固定主，客户端直接向多个副本读写，用法定人数（quorum）保证一致性（Dynamo 风格）。高可用、抗故障，但一致性较弱，需读修复等机制。" >无主（leaderless，Dynamo 风格）</GlossaryTerm>：没有固定主，客户端直接向多个副本读写，靠<GlossaryTerm term="Quorum" definition="法定人数：N 个副本中，写要至少 W 个确认、读要至少 R 个响应。当 W + R > N 时，读集合与写集合必有交集，前提是读写使用相同的固定副本集合。" >法定人数（quorum）</GlossaryTerm>保证一致：N 个副本，写需 W 个确认、读需 R 个响应，只要 **W + R > N**，读写集合必有交集，在单写者、写入成功且无并发或部分写入的例子中，可以按单调版本号选出最新值。调 W/R 即在一致性、延迟、可用性间滑动——这正是 [CAP/PACELC](../system-design-bridge/cap-consistency) 的工程旋钮。
 
 ```mermaid
 flowchart TD
-  subgraph StrongQuorum["配置 1: 强一致性 (Strong Quorum: W + R > N) <br/>N=3, W=2, R=2'W + R = 4 > 3'"]
+  subgraph StrongQuorum["配置 1: 读写必有交集 (Quorum: W + R > N) <br/>N=3, W=2, R=2'W + R = 4 > 3'"]
     direction TB
     subgraph NodesStrong["副本节点"]
       NodeA_S[("节点 A <br/>(新数据 X=v2)")]
@@ -153,7 +153,7 @@ flowchart TD
     WriteSet_S["写集合 (W=2) <br/>(A, B)"] -.-> NodeA_S & NodeB_S
     ReadSet_S["读集合 (R=2) <br/>(B, C)"] -.-> NodeB_S & NodeC_S
     
-    noteS["✅ 重叠交叉点: 节点 B <br/>读请求可以通过比对版本号，直接用 B 的 v2 盖掉 C 的 v1，保证强一致性！"]
+    noteS["✅ 重叠交叉点: 节点 B <br/>读请求可以通过比对版本号，直接用 B 的 v2 盖掉 C 的 v1，本例无并发写入"]
     NodeB_S -.-> noteS
   end
 
@@ -218,7 +218,7 @@ class QuorumDB:
         return max(results, key=lambda vv: vv[1])  # 取版本最高的（最新）
 
 reps = [Replica("A"), Replica("B"), Replica("C")]
-db = QuorumDB(reps, W=2, R=2)   # N=3, W+R=4>3 -> 强一致
+db = QuorumDB(reps, W=2, R=2)   # N=3, W+R=4>3 -> 固定副本集合下读写相交
 print(db.write("x", "v1"))
 reps[0].up = False              # 挂一台 A
 print(db.write("x", "v2"))      # 仍能写（B、C 达 W=2）
@@ -226,7 +226,7 @@ print("读到:", db.read("x"))    # 读 B、C 仍能拿到最新 v2
 print("quorum 保证读到最新")`}
 />
 
-W+R>N 保证读集合和写集合必有交集，即使挂一台也能读到最新写。**试试**：把 W、R 都调成 1（W+R=2 ≤ N=3），制造"写到 A、读到 B"读不到最新的场景，体会弱 quorum 的不一致。
+在这个固定副本、单写者且版本递增的例子里，写入已成功，剩余节点也足够完成读取。W+R>N 使两组副本必有交集，因此可按版本选出最新值。**试试**：把 W、R 都调成 1（W+R=2 ≤ N=3），制造"写到 A、读到 B"读不到最新的场景，体会弱 quorum 的不一致。
 
 ## 四、动手 Lab（必做）
 
@@ -251,11 +251,11 @@ python labs/month05/m5l9_quorum/test_quorum.py
     '实现 Replica：write/read，可标记 up=False 模拟宕机。',
     '实现 QuorumDB(replicas, W, R)：write 统计 ack、read 取最新版本。',
     '不达 quorum 抛错。',
-    '写测试：W+R>N 挂一台仍一致、达不到 W/R 报错、读返回最新版本。'
+    '写测试：三个固定副本中 W=R=2，无并发写且写成功后停一台仍读到新值、达不到 W/R 报错、读返回最新版本。'
   ]}
   checks={[
     '你能区分主从/多主/无主复制。',
-    '你的 quorum 在 W+R>N 时保证读到最新。',
+    '你能验证固定副本集合下 W+R>N 保证读写相交，并说明选择最新值还需要哪些条件。',
     '你能解释复制延迟和读己之写问题。',
     '你能说出调 W/R 如何在一致性/可用性间滑动。'
   ]}
@@ -307,7 +307,7 @@ python labs/month05/m5l9_quorum/test_quorum.py
 ## 自检清单
 
 - [ ] 我能区分主从/多主/无主复制及取舍。
-- [ ] 我的 lab quorum 在 W+R>N 时保证读到最新。
+- [ ] 我能用 lab 说明读写相交与线性一致性的区别。
 - [ ] 我理解复制延迟和读己之写问题。
 - [ ] 我能用 W/R 在一致性和可用性间调节。
 
@@ -322,24 +322,24 @@ python labs/month05/m5l9_quorum/test_quorum.py
 <QuizCard
   questions={[
     {
-      q: '在异步主从复制拓扑中，客户端更新个人资料（写主库）后立即刷新页面，却发现页面上显示的依然是老数据。这种异常在分布式系统里被称为什么？架构上通常如何解决？',
+      q: '主库已确认个人资料更新，刷新时却从异步副本读到旧资料。哪项最符合这个现象？',
       options: [
-        '这被称为‘读己之写’（Read-Your-Writes）不一致。可以通过‘在写操作发生后的限定时间内，该用户的读请求强制路由至主库’，或者‘读取时附带最新变更的版本戳/时间戳，若从库落后则强制拉取最新数据’来解决。',
-        '这被称为‘多写冲突’。必须使用 CRDT 算法在客户端浏览器内进行数据合并。',
-        '这属于硬件磁盘损坏导致的数据丢失。只能通过回融主库的 binlog 日志到前一天来修复。'
+        '读己之写未得到保障，可等副本追上写入位点。',
+        '多个写入者产生冲突，可在客户端合并不同版本。',
+        '数据库发生了脏读，可禁止读取未提交的事务。'
       ],
-      answer: 1,
-      explain: '读己之写（Read-Your-Writes）是一致性保障的经典挑战。用户对自己的更新最敏感，如果写完立刻读到旧值会觉得系统坏了。强制路由写后短时读主库是成本最低、效果最好的工程解法。'
+      answer: 0,
+      explain: '这里只有一次已提交的写入。从库可能尚未回放该记录。可携带写入位点，读取前等待副本追上或回退到主库。固定时长内读主只能覆盖部分延迟情形。'
     },
     {
-      q: '在 Dynamo 风格的无主复制系统中，设定总副本数 N=3，写成功人数 W=2，读响应人数 R=2。这种配置为什么能实现‘强一致性（Strong Consistency）’？',
+      q: '固定三个副本，写成功需要两个确认，读需要两个响应。仅根据这两个集合的大小能推出什么？',
       options: [
-        '因为 W + R = 4 > N(3)，根据抽屉原理（鸽巢原理），读请求查询的 2 个副本集合与写成功确认的 2 个副本集合在物理上必定存在至少 1 个重合的副本。读操作通过比对该重合副本上最新的版本号，即可保证获取最新写数据。',
-        '因为系统会自动锁定这 3 个副本，禁止在读取期间发生任何并发写入。',
-        '因为无主复制下，R=2 会触发系统自动将数据持久化到本地内存，所以读取速度极快。'
+        '读写集合至少有一个共同副本。',
+        '所有读请求都会锁定三个副本。',
+        '每次读写都恰好选中相同的副本。'
       ],
-      answer: 1,
-      explain: 'Quorum Legal Quorum (W + R > N) 的数学基石。只要读写集合有交集，就能通过最新版本号/时间戳盖掉旧数据。这是 Dynamo / Cassandra 等无主系统调和读写吞吐与一致性的核心筹码。'
+      answer: 0,
+      explain: '两个集合的交集至少为 2 + 2 − 3 = 1。交集不等于自动加锁。并发写入、部分成功的写入以及版本选择都会影响读到的结果，不能仅凭这个不等式推导线性一致性。'
     },
     {
       q: '在主从复制中，同步复制（Synchronous Replication）虽然保证了‘数据零丢失’，但在实际工业生产的大规模高并发写场景中极少被作为默认配置，其最根本的瓶颈是什么？',

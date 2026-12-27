@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 5 分布式图数据模型](../core-components/api-gateway)、[Month 4 低阶设计 (LLD) 与设计模式](../foundations/programming-systems-primer)、[Month 6 租户隔离数据路由与缓存](../cloud-enterprise-industrial/capstone-cloud-native)。它向架构师展示了当产品数据高度异构、形态百变时，如何通过抽象出单一原子实体（Block）构建整棵文档森林，并基于指针回溯解决超高复杂度的多维权限校验与操作同步冲突。
+本案例横跨 [Month 5 分布式图数据模型](../core-components/api-gateway)、低阶设计 (LLD) 与设计模式（[相关基础课](../design-patterns-lld/overview)）、[Month 6 租户隔离数据路由与缓存](../cloud-enterprise-industrial/capstone-cloud-native)。它向架构师展示了当产品数据高度异构、形态百变时，如何通过抽象出单一原子实体（Block）构建整棵文档森林，并基于指针回溯解决超高复杂度的多维权限校验与操作同步冲突。
 :::
 
 ## 1. 设计初衷：打破“文档”与“行”的物理边界
@@ -103,23 +103,23 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph UserDevice ["Notion 客户端容器']"]
+  subgraph UserDevice ["Notion 客户端容器"]
     Editor["网格编辑器 (React Grid Engine)"]
     LocalSQL[("SQLite 客户端本地缓存镜像")]
     SyncManager["本地同步事务管理器 (Sync Manager)"]
   end
 
-  subgraph GatewayPlane ["协同网关平面']"]
+  subgraph GatewayPlane ["协同网关平面"]
     SyncGateway["同步网关 (Sync Gateway - Go)"]
     AuthEvaluator["权限树评估引擎 (Auth Evaluator)"]
   end
 
-  subgraph CachePlane ["缓存网络平面']"]
+  subgraph CachePlane ["缓存网络平面"]
     RedisPubSub["Redis 实时发布订阅集群"]
     BlockCache["Memcached Block 内存缓存"]
   end
 
-  subgraph DataPlane ["存储底座']"]
+  subgraph DataPlane ["存储底座"]
     PGRouter["PostgreSQL 空间哈希路由中台"]
     PGShard1[("Postgres 分片 1 (Space A-K)")]
     PGShard2[("Postgres 分片 2 (Space L-Z)")]

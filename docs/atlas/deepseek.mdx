@@ -45,7 +45,7 @@ import ResearchNote from '@site/src/components/ResearchNote';
   goals={[
     '极致显存压缩：把 KV Cache 尺寸降低一个数量级，使单机支持超大 Batch Size 吞吐',
     '高精专家路由：采用细粒度 MoE，在不牺牲模型能力的前提下显著降低计算量',
-    '通信与计算 100% 重叠：消除 PCIe/NVLink 通信瓶颈，训练效率提升 30%+',
+    '通信与计算重叠：在可并行的阶段调度通信和计算，用实测的等待时间与训练吞吐评估收益。',
     '自主推理涌现：通过 GRPO 强化学习纯奖励机制，无需人类标注即产生长思维链（Chain of Thought）'
   ]}
   constraints={[

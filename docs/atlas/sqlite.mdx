@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 进程内存储与文件系统映射](../foundations/programming-systems-primer)、[Month 4 虚拟机 (VDBE) 与解释器设计](../foundations/programming-systems-primer)、[Month 8 嵌入式数据库与 WAL 日志检查点](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何消除进程间通信 (IPC) 损耗、在严格受限的嵌入式/移动设备上实现 ANSI-SQL 全功能计算的最佳实践。
+本案例横跨 [Month 1 进程内存储与文件系统映射](../foundations/programming-systems-primer)、虚拟机 (VDBE) 与解释器设计、嵌入式数据库与 WAL 日志检查点（[相关基础课](../data-cache-queue/storage-engines)）。它是系统架构师研究如何消除进程间通信 (IPC) 损耗、在严格受限的嵌入式/移动设备上实现 ANSI-SQL 全功能计算的最佳实践。
 :::
 
 ## 1. 设计初衷：如何在一个 C 语言静态库内实现完全独立的 SQL 数据库？
@@ -54,7 +54,7 @@ graph TD
   BTree_Pager -->|"4. 读写物理页 (WAL / DB File)"| OS_VFS["VFS (Virtual File System 跨平台抽象层)"]
   OS_VFS -->|"5. 读写单文件"| DiskDB[".db 单二进制数据库文件"]
 
-  subgraph EmbeddedLibrary ["SQLite C 静态库 (sqlite3.c)']"]
+  subgraph EmbeddedLibrary ["SQLite C 静态库 (sqlite3.c)"]
     SQLCompiler
     VDBE
     BTree_Pager
@@ -349,14 +349,14 @@ timeline
   hints={[
     '你可以用字典表示页数据：`db_file = {1: "Header_Data", 2: "Page2_Old_Val"}`。',
     '写操作：`wal_manager.write_page(page_no, new_data)` 将 tuple `(page_no, new_data)` 追加至列表。',
-    '读操作：反向遍历 WAL 列表查找目标 `page_no`，命中则直接返回（模拟读不阻塞写且永远读最新）。'
+    '默认每次读取都开启新事务。要模拟长读事务，在事务开始时记录最后一个已提交帧的位置 mxFrame，反向查找时跳过更晚的帧。旧读者结束前不要清空它仍需要的 WAL。'
   ]}
   steps={[
     '定义 `WalManager` 类管理 WAL 帧列表。',
     '定义 `SQLitePager` 类维护主 DB 字典与 WAL 管理器。',
     '实现 `write_page` 逻辑：写入 WAL 并不修改主 DB 文件。',
     '实现 `read_page` 逻辑：优先查 WAL，未命中读取主 DB。',
-    '实现 `checkpoint` 逻辑：反向提取 WAL 中各页的最新版本写回主 DB，并清空 WAL。',
+    '本例把每帧视作一次已提交写。仅在没有活跃读事务时执行完整 checkpoint 并清空 WAL，省略部分回写。',
     '运行程序，比对修改前、修改中、Checkpoint 后的各页状态。'
   ]}
   checks={[
@@ -380,9 +380,8 @@ timeline
         self.frames.append((page_no, data))
         print(f"📝 [WAL Write] 页 Page {page_no} 已追加写入 .db-wal (数据: '{data}')，主 .db 文件不受影响")
 
-    def find_latest_page(self, page_no: int):
-        # 反向遍历，查找最新的帧
-        for pno, data in reversed(self.frames):
+    def find_latest_page(self, page_no: int, end):
+        for pno, data in reversed(self.frames[:end]):
             if pno == page_no:
                 return data
         return None
@@ -397,11 +396,23 @@ class SQLitePager:
         }
         self.wal = WalManager()
 
-    def read_page(self, page_no: int) -> str:
-        # 1. 优先查 WAL 预写日志
-        wal_data = self.wal.find_latest_page(page_no)
+        self.readers = set()
+
+    def begin_read(self):
+        snapshot = (object(), len(self.wal.frames))
+        self.readers.add(snapshot)
+        return snapshot
+
+    def end_read(self, snapshot):
+        self.readers.remove(snapshot)
+
+    def read_page(self, page_no: int, snapshot=None) -> str:
+        if snapshot is not None and snapshot not in self.readers:
+            raise ValueError("读事务已结束")
+        end = len(self.wal.frames) if snapshot is None else snapshot[1]
+        wal_data = self.wal.find_latest_page(page_no, end)
         if wal_data is not None:
-            print(f"📖 [Page Read] 页 Page {page_no} 命中 WAL 最新帧: '{wal_data}'")
+            print(f"📖 [Page Read] 页 Page {page_no} 命中 WAL 可见帧: '{wal_data}'")
             return wal_data
         
         # 2. 未命中查主 DB 文件
@@ -414,6 +425,9 @@ class SQLitePager:
         self.wal.append_frame(page_no, new_data)
 
     def checkpoint(self):
+        if self.readers:
+            print("仍有读事务，本例延后完整检查点")
+            return
         print("\\n⚡ [Checkpoint Triggered] 触发 WAL 检查点合并刷盘...")
         if not self.wal.frames:
             print("   WAL 为空，无需合并")
@@ -440,7 +454,13 @@ print("--- 1. 初始读取 Page 2 ---")
 pager.read_page(2)
 
 print("\\n--- 2. 修改 Page 2 数据 (WAL 追加) ---")
+snapshot = pager.begin_read()
 pager.write_page(2, "Page_2_Users_NewData_V2")
+assert pager.read_page(2, snapshot) == "Page_2_Users_OldData"
+assert pager.read_page(2) == "Page_2_Users_NewData_V2"
+pager.checkpoint()
+assert pager.wal.frames
+pager.end_read(snapshot)
 
 print("\\n--- 3. 验证读操作 (应读取到 WAL 中的 V2 最新页) ---")
 pager.read_page(2)
@@ -449,6 +469,7 @@ print(f"\\n[检查主 DB 文件] 主 .db 文件中的 Page 2 目前依然是旧�
 
 print("\\n--- 4. 执行 Checkpoint 检查点合并 ---")
 pager.checkpoint()
+assert not pager.wal.frames and pager.db_file[2] == "Page_2_Users_NewData_V2"
 
 print("\\n--- 5. Checkpoint 后再次验证读操作与主 DB 文件 ---")
 pager.read_page(2)

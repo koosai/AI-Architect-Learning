@@ -181,18 +181,18 @@ graph TD
 
     TweetReq["发表新推文 (Tweet ID: #999)"] --> CheckFollowers{"判断发推者粉丝数是否 >= 10,000?"}
     
-    subgraph PushPath ["写时扇出路 (Push)']"]
+    subgraph PushPath ["写时扇出路 (Push)"]
         CheckFollowers -->|"No (普通用户)"| FetchFollowers["读取发推者所有粉丝的 ID 列表"]:::push
         FetchFollowers --> LoopPush["遍历粉丝列表"]:::push
         LoopPush -->|"写入粉丝缓存"| PushRedis["追加到粉丝对应的 Redis Home Timeline Cache"]:::push
     end
     
-    subgraph PullPath ["读时拉取路 (Pull)']"]
+    subgraph PullPath ["读时拉取路 (Pull)"]
         CheckFollowers -->|"Yes (明星大 V)"| OnlyUserDb["仅写入大 V 自己的 User Timeline 缓存中"]:::pull
         OnlyUserDb -->|"不再广播"| FinishWrite["写入完毕 (写延迟极低)"]:::pull
     end
     
-    subgraph ReaderHome ["读取主页时间线流程']"]
+    subgraph ReaderHome ["读取主页时间线流程"]
         Reader["用户 A 刷新主页"] --> ReadCache["1. 读取 A 的 Redis Home Timeline Cache (来自普通用户)"]:::pull
         Reader --> GetCelebrities["2. 查询 A 关注了哪些大 V"]:::pull
         GetCelebrities --> PullCelebrity["3. 动态拉取这些大 V 的 User Timeline"]:::pull

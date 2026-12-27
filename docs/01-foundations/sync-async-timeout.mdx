@@ -107,15 +107,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  subgraph ProducerSide ["生产者 (Ingress / API Server)']"]
+  subgraph ProducerSide ["生产者 (Ingress / API Server)"]
     Req["客户端并发请求"] --> CheckQueue{"队列当前大小 < Capacity (1000)?"}
   end
 
-  subgraph QueueSide ["有界缓冲区 (Bounded Buffer)']"]
+  subgraph QueueSide ["有界缓冲区 (Bounded Buffer)"]
     Queue["消息队列"]
   end
 
-  subgraph ConsumerSide ["消费者 (Email Workers)']"]
+  subgraph ConsumerSide ["消费者 (Email Workers)"]
     Worker["Worker 处理线程"] -->|"从队列拉取消费"| Queue
   end
 
@@ -269,14 +269,14 @@ python labs/month01/l11_async/test_queue.py
       explain: '无界队列是一个典型的架构隐形杀手。若入队速度长于消费速度，任务会无限积压在内存中导致系统整体瘫痪。有界队列搭配背压机制能够在过载时主动划出红线、保护核心资源，是高可用微服务的基石。'
     },
     {
-      q: '根据利特尔法则（Little\'s Law: L = λ × W），如果一个报名服务平均每秒接收 500 个并发请求（λ），每个请求的平均处理和写库时间（W）为 0.2 秒，该系统若要维持稳态运行而不造成队列无限膨胀，应用层所需的平均并发能力（L）至少为多少？',
+      q: '稳定运行的服务每秒平均完成 500 个请求。每个请求从进入到离开平均耗时 0.2 秒。平均有多少个请求在系统内？',
       options: [
-        '至少 100 个',
-        '至少 500 个',
-        '至少 2500 个'
+        '100 个',
+        '500 个',
+        '2500 个'
       ],
       answer: 0,
-      explain: 'Little\'s Law 公式为 L = λ × W。计算可得：L = 500 × 0.2 = 100。这说明系统在稳态下平均需要并行处理 100 个请求。如果应用服务器的可分配线程池或并发协程数低于 100，队列将无法消化入队流量而崩溃。'
+      explain: '按利特尔法则，平均在途量为 500 × 0.2 = 100。若耗时包含排队或异步等待，不能直接据此确定线程池大小。'
     },
     {
       q: '在微服务同步调用链 A → B → C 中，为什么不应当对每一层接口统一设置相同的静态超时时间（例如统一设为 10 秒）？',

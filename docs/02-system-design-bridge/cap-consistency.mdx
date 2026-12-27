@@ -34,7 +34,7 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ```mermaid
 flowchart TD
-  subgraph CPPartition ["CP 系统（一致性优先 - Partitioned）']"]
+  subgraph CPPartition ["CP 系统（一致性优先 - Partitioned）"]
     direction TB
     ClientA_CP["客户端 A"] -->|"1. 写入数据 X=1"| NodeA_CP["节点 A (主)"]
     NodeA_CP -.->|"2. 网络分区中断 (无法同步)"| NodeB_CP["节点 B (从)"]
@@ -46,7 +46,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  subgraph APPartition ["AP 系统（可用性优先 - Partitioned）']"]
+  subgraph APPartition ["AP 系统（可用性优先 - Partitioned）"]
     direction TB
     ClientA_AP["客户端 A"] -->|"1. 写入数据 X=1"| NodeA_AP["节点 A"]
     NodeA_AP -.->|"2. 网络分区中断 (无法同步)"| NodeB_AP["节点 B"]

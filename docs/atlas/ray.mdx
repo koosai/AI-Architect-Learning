@@ -28,7 +28,7 @@ import GuidedExercise from '@site/src/components/GuidedExercise';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 11 生产级 AI 平台与数据治理](../foundations/programming-systems-primer)、[Month 10 经典架构演进](./overview.mdx)、[Month 3 高并发缓存与零拷贝](../data-cache-queue/cache-queues-idempotency)。它深度解析了大规模分布式张量计算是如何在多机多卡异构环境下进行极速调度与内存数据传递的。
+本案例横跨 生产级 AI 平台与数据治理（[相关基础课](../production-ai-platform/ai-platform-architecture)）、[Month 10 经典架构演进](./overview.mdx)、[Month 3 高并发缓存与零拷贝](../data-cache-queue/cache-queues-idempotency)。它深度解析了大规模分布式张量计算是如何在多机多卡异构环境下进行极速调度与内存数据传递的。
 :::
 
 ## 1. 设计初衷：满足大模型时代非结构化、强交互的分布式计算
@@ -103,21 +103,21 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClusterGlobal ["全局控制面']"]
+  subgraph ClusterGlobal ["全局控制面"]
     GCS["全局控制存储 (GCS - C++ Redis-like)"]
   end
 
-  subgraph RayNode ["物理计算节点 (Ray Worker Node)']"]
-    subgraph Raylet ["本地控制守护进程 (Raylet - C++)']"]
+  subgraph RayNode ["物理计算节点 (Ray Worker Node)"]
+    subgraph Raylet ["本地控制守护进程 (Raylet - C++)"]
       LocalScheduler["本地调度器 (Local Scheduler)"]
       ObjectManager["分布式对象管理器 (Object Manager)"]
     end
     
-    subgraph PlasmaStore ["共享内存引擎 (Plasma Object Store)']"]
+    subgraph PlasmaStore ["共享内存引擎 (Plasma Object Store)"]
       SharedMem["POSIX 共享内存段 (/dev/shm)"]
     end
 
-    subgraph Workers ["工作进程组 (Python Processes)']"]
+    subgraph Workers ["工作进程组 (Python Processes)"]
       WorkerProcess1["Worker 进程 1 (Stateless Task)"]
       WorkerProcess2["Worker 进程 2 (Stateful Actor)"]
     end

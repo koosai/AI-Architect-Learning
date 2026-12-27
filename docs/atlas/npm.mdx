@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 前端生态与模块依赖拓扑分析](../foundations/programming-systems-primer)、[Month 5 分布式 CDN 边缘缓存与离岸加速](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 软件供应链安全与硬链接 (Hardlink) 存储优化](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何在高频写、海量极高频读的微服务生态中通过 CDN 解耦负载、优化本地磁盘文件引用的权威案例。
+本案例横跨 前端生态与模块依赖拓扑分析（[相关基础课](../foundations/modules-and-contracts)）、分布式 CDN 边缘缓存与离岸加速（[相关基础课](../core-components/reverse-proxy-cdn)）、软件供应链安全与硬链接 (Hardlink) 存储优化。它是系统架构师研究如何在高频写、海量极高频读的微服务生态中通过 CDN 解耦负载、优化本地磁盘文件引用的权威案例。
 :::
 
 ## 1. 设计初衷：如何支撑万亿级 JS 包下载与高效物理依赖管理？
@@ -114,17 +114,17 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientSide ["客户端本地磁盘 (Client System)']"]
+  subgraph ClientSide ["客户端本地磁盘 (Client System)"]
     PackageCLI["pnpm / npm CLI Engine"]
     GlobalCASStore["全局 CAS 存储 (~/.pnpm-store/files/)"]
     
-    subgraph ProjectDir ["当前项目目录']"]
+    subgraph ProjectDir ["当前项目目录"]
       VirtualStore["node_modules/.pnpm/ (虚拟符号链接树)"]
       LocalNodeModules["node_modules/ (真实代码入口)"]
     end
   end
 
-  subgraph CloudRegistry ["Cloud Infrastructure']"]
+  subgraph CloudRegistry ["Cloud Infrastructure"]
     CDN_POP["Fastly Edge CDN_POP (全球边缘节点)"]
     StorageS3["Tarball Storage (S3 / GCS)"]
     MasterDB["PostgreSQL / CouchDB (包元数据主库)"]

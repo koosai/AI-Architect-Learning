@@ -40,10 +40,10 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ```mermaid
 flowchart TD
-  subgraph Cluster ["5 节点 Raft 集群被网络分区隔离 (N=5)']"]
+  subgraph Cluster ["5 节点 Raft 集群被网络分区隔离 (N=5)"]
     direction LR
     
-    subgraph Part1 ["分区 1 (少数派 - Read Only / 挂起)']"]
+    subgraph Part1 ["分区 1 (少数派 - Read Only / 挂起)"]
       NodeA[("节点 A <br/>(Candidate)")]
       NodeB[("节点 B <br/>(Follower)")]
       NodeA <---> NodeB
@@ -53,7 +53,7 @@ flowchart TD
 
     PartitionLine["⚡ 网络断开 (Network Partition) ⚡"]
 
-    subgraph Part2 ["分区 2 (多数派 - 正常选出 Leader)']"]
+    subgraph Part2 ["分区 2 (多数派 - 正常选出 Leader)"]
       NodeC[("节点 C <br/>(Candidate)")]
       NodeD[("节点 D <br/>(Follower)")]
       NodeE[("节点 E <br/>(Follower)")]
@@ -72,7 +72,7 @@ flowchart TD
   Part2 -.-> noteC
 ```
 
-<GlossaryTerm term="Consensus" definition="共识：让分布式系统中的多个节点对某个值（如谁是主、日志的下一条是什么）达成一致，即使部分节点失败或网络延迟，也保证所有正常节点最终认同同一个不矛盾的结果。" >共识（consensus）</GlossaryTerm>要保证：即使部分节点崩溃、网络延迟，所有正常节点最终认同**同一个**值，且**不会出现两个矛盾的结果**。核心机制是<GlossaryTerm term="Quorum/Majority" definition="多数派：N 个节点中超过半数（N/2+1）。任何两个多数派必然有交集，所以“需多数派同意”能保证不会同时存在两个互相矛盾的决议——这是共识避免脑裂的关键。" >多数派（majority，N/2+1）</GlossaryTerm>：任何决定都要**超过半数**节点同意才生效。因为任意两个多数派必然相交，所以不可能同时存在两个矛盾的多数派决议——这从根上杜绝了脑裂。这也是为什么共识集群通常是**奇数个**（3、5）节点。
+<GlossaryTerm term="Consensus" definition="共识要求正确节点不会决定相互冲突的值。终止需要相应的故障和通信假设。">共识</GlossaryTerm>要区分安全性与活性。Raft 选举要求取得<GlossaryTerm term="Quorum" definition="这里指超过半数的投票成员，即 floor(N/2)+1。">多数票</GlossaryTerm>。任意两个多数派必有交集，配合每个节点每任期至多投给一位候选者的规则，才能保证同一任期不会选出两个领导者。3 个投票节点容忍 1 个故障，5 个容忍 2 个。
 
 ### 进阶：Raft 的领导者选举与复制日志
 
@@ -110,7 +110,7 @@ stateDiagram-v2
 - 用共识管"**少量但关键的元数据**"：谁是主、集群成员、配置、分布式锁、[分片映射](./partitioning-sharding)——这正是 <GlossaryTerm term="Coordination Service" definition="协调服务：如 ZooKeeper、etcd、Consul，内部用共识算法（ZAB/Raft）维护少量关键元数据（leader、配置、锁、成员），为其它系统提供可靠的选主、配置、服务发现能力。" >ZooKeeper / etcd</GlossaryTerm> 的职责。
 - 业务数据量大，用[复制 + quorum（M5L9）](./replication)或弱一致，而非全程共识。
 - Kafka 选 controller、Kubernetes 存集群状态（etcd）、数据库选主，背后都是"用一个共识服务管关键决定，其余走更轻的复制"。这是性能与一致的务实分层。
-- FLP 不可能定理告诉我们：纯异步网络下共识无法同时保证安全和活性——Raft 用超时（<GlossaryTerm term="Randomized Election Timeout" definition="随机选举超时 (Randomized Election Timeout)：Raft 算法用来保障活性的一项核心设计。将每个节点的选举超时时间设为随机范围内的非固定值（例如 150ms ~ 300ms）。这样，当旧 leader 宕机时，几乎必然有一个节点最先超时并率先升为候选人发起投票，从而避免了多台机器齐步走发起选举、均分选票（Split Votes）而导致选举死锁。">随机选举超时</GlossaryTerm>）在工程上规避，代价是分区时可能短暂无 leader（[CAP 的 CP 取舍](../system-design-bridge/cap-consistency)）。
+- FLP 不可能定理指出，在完全异步、通信可靠且允许一个节点崩溃的模型下，确定性共识算法无法保证每次执行都终止。Raft 的随机选举超时能减少反复分票。只有当多数派能在足够稳定的时间内互通时，才有条件持续取得进展。
 
 <ResearchNote
   title="Raft：让共识变得可理解"
@@ -294,24 +294,24 @@ Kubernetes 用 etcd 存整个集群状态（Pod、Service、配置）；Kafka �
 <QuizCard
   questions={[
     {
-      q: '在 Raft 共识算法中，为什么说‘多数派（Majority, N/2+1）投票机制’能够彻底杜绝‘脑裂（Split-Brain）’异常？',
+      q: 'Raft 中，同一任期内为什么至多选出一位领导者？',
       options: [
-        '因为多数派机制会通过物理切断非领导者节点的电源来防止其写入数据。',
-        '根据抽屉原理（鸽巢原理），任意两个多数派集合必定在物理上重合至少一个节点。因此在同一个任期（Term）内，任何节点由于一票制（每人每任期限投一票），两个相互独立的候选人绝不可能同时集齐超过半数的赞成票，这从数学上排除了同时选出两个有效 Leader 的可能性。',
-        '因为 Raft 在发生分区时会自动转换成主从复制模式，主库负责解决投票冲突。'
+        '每个节点都能根据时钟选出同一个候选者。',
+        '多数派必有交集，每个成员每任期只能支持一人。',
+        '候选者只有拿到全部节点的选票才能当选。'
       ],
       answer: 1,
-      explain: '多数派不相交定理是共识的基石。在 N=5 的集群中，任何多数派都必须包含至少 3 个节点，因此两个大小为 3 的集合必定有交集。这保证了同一时刻决议的唯一性。'
+      explain: '5 个节点中任选两组 3 人，至少共享 1 人。共同成员不能在同一任期分别支持两人。网络分区中的旧领导者可能暂时不知新任期已经开始。'
     },
     {
-      q: 'FLP 不可能定理（FLP Impossibility Theorem）在理论上限制了分布式共识，Raft 算法在工程实践上是如何规避这一限制以保障‘活性（Liveness）’的？',
+      q: 'Raft 中多个候选者同时发起选举、反复分票时，哪种机制能降低下一轮再次分票的概率？',
       options: [
-        'Raft 通过引入‘随机选举超时（Randomized Election Timeout）’来打散节点发起选举的时间，避免候选人持续瓜分选票（Split Votes）而导致选举陷入无限僵局，从而在极大概率下确保了选举能够迅速收敛出唯一 Leader。',
-        'Raft 抛弃了网络通信，全部改用物理共享内存来实现状态一致。',
-        'Raft 强制要求集群中所有的服务器时钟必须实现 100% 绝对纳秒级同步。'
+        '每个候选者独立随机选择选举超时时间。',
+        '所有候选者在固定时刻同时重发投票请求。',
+        '允许投票者在同一任期内改投其他候选者。'
       ],
-      answer: 1,
-      explain: '随机选举超时的巧妙设计。FLP 定理指出，在纯异步网络中，哪怕只有一个节点可能失效，也不存在能百分百保证一致性且可终结的确定性共识算法。Raft 用随机超时这一非确定性机制打破了选票被均分的无限循环，是工程落地上的神来之笔。'
+      answer: 0,
+      explain: '随机超时错开竞选时刻，让较早发起竞选的节点有机会先获得多数票。进展仍依赖多数派可通信和足够稳定的时间窗口。'
     },
     {
       q: '在生产高可用系统架构中，为什么我们几乎从不使用 Raft 或 Paxos 这类强共识算法来直接同步海量的用户订单或业务数据，而是通常用它存储哪些数据？',

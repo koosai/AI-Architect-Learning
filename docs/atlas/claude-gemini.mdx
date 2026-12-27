@@ -28,7 +28,7 @@ import GuidedExercise from '@site/src/components/GuidedExercise';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 8 RAG 检索增强](../rag/why-rag)、[Month 11 生产级 AI 平台与治理](../foundations/programming-systems-primer)、[Month 9 Agent 智能体架构](../agent-architectures/agent-loop-basics)。它深刻展示了如何在模型推理延迟（Prefill 阶段）与长上下文成本（KV Cache）中做极致平衡，以及如何安全运行 AI 实时生成的不可信代码。
+本案例横跨 [Month 8 RAG 检索增强](../rag/why-rag)、生产级 AI 平台与治理（[相关基础课](../production-ai-platform/ai-platform-architecture)）、[Month 9 Agent 智能体架构](../agent-architectures/agent-loop-basics)。它深刻展示了如何在模型推理延迟（Prefill 阶段）与长上下文成本（KV Cache）中做极致平衡，以及如何安全运行 AI 实时生成的不可信代码。
 :::
 
 ## 1. 设计初衷：从“短对话”到“容纳整本书与运行环境”
@@ -38,7 +38,7 @@ import GuidedExercise from '@site/src/components/GuidedExercise';
 为了让 AI 迈向实用，设计架构师必须克服长上下文引起的推理性能崩溃（Attention 计算复杂度随序列长度呈二次方级 $O(N^2)$ 增加），并提供安全的本地代码执行环境（以运行 AI 自动编写的脚本）。
 
 <DesignIntent
-  problem="在保证低延迟、低成本的前提下，支撑高达数万行代码或百万 Token 级长上下文的 100% 精准读取；并且能够在完全隔离、安全的容器中实时运行 AI 自动生成的网页应用与系统命令。"
+  problem="如何在长上下文中找到可靠证据，并在隔离环境中执行生成的应用？以不同位置的证据命中率、延迟与成本共同评估效果。"
   users="软件工程师、企业数据分析师、科研人员，需要让 AI 读入整本论文、巨大财报、数万行源码，并实时预览或运行执行结果。"
   devices="支持动态数据交换的 Web IDE 端（如 Artifacts 渲染区）与云端多租户隔离的轻量级虚拟沙箱（Sandbox Runner）的深层绑定。"
   goals={[

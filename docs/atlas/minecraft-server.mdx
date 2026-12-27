@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 单线程事件循环 (Event Loop) 与定时器 Tick 调度](../foundations/programming-systems-primer)、[Month 5 空间网格划分 (Chunk Grid) 与异步磁盘 I/O](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 游戏服务器多线程 Actor 区域隔离](../cloud-enterprise-industrial/capstone-cloud-native)。它是游戏 Server 架构师研究如何将经典单线程游戏引擎向高并发多线程架构演进的经典标杆。
+本案例横跨 单线程事件循环 (Event Loop) 与定时器 Tick 调度、空间网格划分 (Chunk Grid) 与异步磁盘 I/O、游戏服务器多线程 Actor 区域隔离（[相关基础课](../foundations/concurrency-basics)）。它是游戏 Server 架构师研究如何将经典单线程游戏引擎向高并发多线程架构演进的经典标杆。
 :::
 
 ## 1. 设计初衷：如何在无限方块世界中突破单线程 20 TPS 物理瓶颈？
@@ -41,7 +41,7 @@ Minecraft 是全球销售量最高的沙盒游戏，玩家可以在三维空间�
 2. **区块（Chunk）同步 I/O 阻塞**：玩家骑马高速探索世界时，服务器需要从硬盘读取或实时生成新的 $16 \times 16 \times 384$ 区块。原版服务器在主线程内做磁盘 I/O，导致全服所有玩家瞬间“定格（Lag Spike）”。
 3. **CPU 多核资源浪费**：现代服务器拥有 64 核甚至 128 核 CPU，但原版 Minecraft 仅能吃满单核 100%，其余 63 个 CPU 核心全部闲置空转。
 
-Minecraft 服务端的核心设计用意在于：**从原版单线程演进为 <GlossaryTerm term="PaperMC 异步区块 I/O" definition="PaperMC 异步区块 I/O：PaperMC 社区对 Minecraft 引擎的重构。将区块从磁盘物理加载、反序列化 NBT 格式以及地形生成的昂贵开销，彻底剥离主线程，交由后台 Worker 线程池处理。主线程仅在区块就绪后进行挂载，消除了卡顿峰值 (Lag Spikes)。">PaperMC 异步区块 I/O</GlossaryTerm> 与 <GlossaryTerm term="Folia 区域多线程 (Regional Multithreading)" definition="Folia 区域多线程 (Regional Multithreading)：PaperMC 团队推出的颠覆性架构。将整张地图切分为互相不联通的独立区域 (Region Groups)。每个区域拥有一条独立的 Tick 线程，不同区域内的玩家、实体与红石完全并发计算，一举攻克了单线程 20 TPS 的物理极限。">Folia 区域多线程 (Regional Multithreading)</GlossaryTerm>**。
+Minecraft 服务端的核心设计用意在于：**从原版单线程演进为 <GlossaryTerm term="PaperMC 异步区块 I/O" definition="PaperMC 异步区块 I/O：PaperMC 社区对 Minecraft 引擎的重构。将区块从磁盘物理加载、反序列化 NBT 格式以及地形生成的昂贵开销，彻底剥离主线程，交由后台 Worker 线程池处理。主线程仅在区块就绪后进行挂载，消除了卡顿峰值 (Lag Spikes)。">PaperMC 异步区块 I/O</GlossaryTerm> 与 <GlossaryTerm term="Folia 区域多线程 (Regional Multithreading)" definition="每个独立区域有自己的 tick 循环。多个区域在线程池中并行调度，无需为每个区域绑定常驻物理线程。收益取决于玩家分布与区域间依赖。">Folia 区域多线程 (Regional Multithreading)</GlossaryTerm>**。
 - **20 TPS 50ms Tick 循环**：维持标准 20 TPS（Ticks Per Second）。每一 Tick 执行 4 步：处理玩家网络包 -> 更新实体 AI 与物理 -> 触发红石与方块 Tick -> 发送数据包。
 - **PaperMC 异步流水线**：将 Chunk 磁盘 Reads/Writes 以及地形生成解耦至后台 `Async Chunk Worker` 线程池，配合 `Netty` 异步网络框架，保护主线程 50ms 预算不超标。
 - **Folia 区域多线程（Regional Multithreading）**：基于图连通性算法，将物理上没有相互作用的 Chunk 动态合并为独立 Region，分配给不同的 CPU 线程并发执行。当线程池资源充足时，一个区域的实体更新超时对其他区域的影响会减小。
@@ -50,7 +50,7 @@ Minecraft 服务端的核心设计用意在于：**从原版单线程演进为 <
 graph TD
   PlayerClients["海量玩家 App (HTTP/UDP/TCP)"] -->|"1. 玩家移动与交互包"| NettyIO["Netty Asynchronous I/O Threads (网络线程池)"]
   
-  subgraph FoliaRegionalEngine ["Folia 区域多线程执行平面 (Regional Multithreading)']"]
+  subgraph FoliaRegionalEngine ["Folia 区域多线程执行平面 (Regional Multithreading)"]
     NettyIO -->|"2. 按照 Chunk 坐标派发"| RegionRouter["Region Mesh Router (区域切分路由器)"]
     
     RegionRouter -->|"3a. 区域 1 (出生点)"| Thread1["Tick Thread 1 (Region A: 20 TPS)"]
@@ -58,7 +58,7 @@ graph TD
     RegionRouter -->|"3c. 区域 3 (红石基地)"| Thread3["Tick Thread 3 (Region C: 20 TPS)"]
   end
   
-  subgraph AsyncDiskPlane ["异步磁盘与 Chunk 存储平面']"]
+  subgraph AsyncDiskPlane ["异步磁盘与 Chunk 存储平面"]
     Thread1 & Thread2 & Thread3 <--->|"4. 异步读写 Anvil MCA 文件"| AsyncChunkWorkers["Async Chunk I/O Workers (线程池)"]
     AsyncChunkWorkers <--->|"5. 读写物理文件"| AnvilStorage["Anvil Region Files (.mca 格式)"]
   end

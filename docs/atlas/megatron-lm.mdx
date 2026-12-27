@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 3 分布式 AI 训练与 GPU 通信原语 (All-Reduce/All-Gather)](../foundations/programming-systems-primer)、[Month 6 万卡集群网络拓扑 (NVLink/InfiniBand RDMA)](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 万亿参数大模型 3D 并行切分策略](../cloud-enterprise-industrial/capstone-cloud-native)。它是 AI 基础设施架构师研究百亿至万亿参数 LLM 预训练（Pre-training）物理集群切分与通信优化的行业标准宪章。
+本案例横跨 分布式 AI 训练与 GPU 通信原语 (All-Reduce/All-Gather)、[Month 6 万卡集群网络拓扑 (NVLink/InfiniBand RDMA)](../cloud-enterprise-industrial/capstone-cloud-native)、万亿参数大模型 3D 并行切分策略。它是 AI 基础设施架构师研究百亿至万亿参数 LLM 预训练（Pre-training）物理集群切分与通信优化的行业标准宪章。
 :::
 
 ## 1. 设计初衷：如何突破单卡 80GB 显存墙完成万亿参数大模型训练？
@@ -50,13 +50,13 @@ Megatron-LM 的核心设计用意在于：**构建 <GlossaryTerm term="3D 混合
 graph TD
   GlobalBatch["海量 Training Text Corpus (Global Batch)"] -->|"1. DP (数据并行切分)"| DPGroup["Data Parallel Group (切分 Batch)"]
   
-  subgraph Megatron3DPipeline ["Megatron-LM 3D 混合并行阵列']"]
+  subgraph Megatron3DPipeline ["Megatron-LM 3D 混合并行阵列"]
     DPGroup -->|"2. PP (流水线切分 Layer 1~96)"| PPStage1["PP Stage 1 (Layer 1~24)"]
     PPStage1 -->|"3. 1F1B Micro-batch 传递"| PPStage2["PP Stage 2 (Layer 25~48)"]
     PPStage2 -->|"4. 1F1B Micro-batch 传递"| PPStage3["PP Stage 3 (Layer 49~72)"]
     PPStage3 -->|"5. 1F1B Micro-batch 传递"| PPStage4["PP Stage 4 (Layer 73~96)"]
     
-    subgraph InsideNode ["Node 内 GPU 阵列 (NVLink 900GB/s)']"]
+    subgraph InsideNode ["Node 内 GPU 阵列 (NVLink 900GB/s)"]
       PPStage1 <--->|"6. TP 张量切分 (Column/Row)"| GPU0["GPU 0 (MatMul Part 1)"]
       PPStage1 <--->|"6. TP 张量切分 (Column/Row)"| GPU1["GPU 1 (MatMul Part 2)"]
       GPU0 & GPU1 <--->|"7. All-Reduce 通信"| NVLinkBus["NVLink / NVSwitch 物理总线"]

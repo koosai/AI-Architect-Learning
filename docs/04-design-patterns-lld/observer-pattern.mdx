@@ -31,7 +31,7 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ```mermaid
 flowchart TD
-  subgraph HardcodedCoupling ["1. 硬编码耦合结构 (Tight Coupling - violates OCP)']"]
+  subgraph HardcodedCoupling ["1. 硬编码耦合结构 (Tight Coupling - violates OCP)"]
     direction TB
     OrderService1["下单核心业务 <br/>(OrderService.place_order)"]
     
@@ -41,7 +41,7 @@ flowchart TD
     OrderService1 -->|"直接调用"| SmsService1["短信服务 <br/>(SmsService.send)"]
   end
 
-  subgraph ObserverDecoupling ["2. 观察者解耦结构 (Observer Decoupled - OCP compliant)']"]
+  subgraph ObserverDecoupling ["2. 观察者解耦结构 (Observer Decoupled - OCP compliant)"]
     direction TB
     OrderService2["下单发布者 <br/>(OrderService / Subject)"] -->|"只维护和调用列表"| ObserverInterface["观察者抽象接口 <br/>(OrderObserver Interface)"]
     
@@ -138,7 +138,7 @@ flowchart TD
   title="一对多依赖：状态变了，关心的人自动收到"
   source="Gamma, Helm, Johnson & Vlissides (GoF, 1994), Design Patterns — Observer；事件驱动架构（EDA）"
   href="https://en.wikipedia.org/wiki/Observer_pattern"
-  insight="GoF 的观察者定义了“一对多依赖”：当一个对象状态改变，所有依赖它的对象自动得到通知。它把“谁关心这件事”从发布者中解耦出去，是 MVC、<GlossaryTerm term='Event Bus' definition='事件总线 (Event Bus)：一种发布订阅模式的集中实现形式。充当所有组件之间传输事件的中央通信枢纽，发布者和订阅者只需与总线对接，实现完全解耦。'>事件总线 (Event Bus)</GlossaryTerm>、响应式编程、分布式事件驱动的共同基石。"
+  insight="GoF 的观察者定义了“一对多依赖”：当一个对象状态改变，所有依赖它的对象自动得到通知。它把“谁关心这件事”从发布者中解耦出去，是 MVC、事件总线 (Event Bus)、响应式编程、分布式事件驱动的共同基石。"
   application="凡是“一件事发生 → 多个互不相关的动作要触发”，就用观察者/发布订阅。进程内用观察者，跨服务/要异步就升级成消息队列。注意失效监听者（内存泄漏）和订阅者异常隔离。"
 />
 
@@ -281,7 +281,7 @@ python labs/month04/m4l7_observer/test_observer.py
         '叫作‘死锁阻塞’ (Thread Deadlock)。起因是观察者和发布者发生了死锁。'
       ],
       answer: 0,
-      explain: '失效监听者（Lapsed Listener）问题是观察者模式最经典的陷阱。成因是强引用的存活时间不对等：发布者通常生命周期很长，而订阅者可能只是临时页面组件。如果不显式执行 unsubscribe，订阅者就永远不会被 GC 回收。'
+      explain: '发布者长期可达且强引用订阅者时，已关闭的页面组件也可能被保留。可在组件卸载时取消订阅。弱引用或发布者一同失去可达性时，回收条件有所不同。'
     },
     {
       q: '当我们在进程内使用观察者模式设计核心业务流（如 OrderService 下单后通知积分、库存系统）时，如果其中一个订阅者在执行 update() 时抛出了未捕获的运行时异常，通常应该如何处理以防止破坏系统的可靠性？',

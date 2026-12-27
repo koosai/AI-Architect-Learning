@@ -71,7 +71,7 @@ flowchart TD
   UserTokyo["东京客户端 (User in Tokyo)"] -->|"1. 请求获取 /logo.png"| DNS["CDN Anycast DNS 解析"]
   DNS -->|"2. 智能解析到最近PoP节点"| TokyoPoP["东京边缘 PoP 缓存节点 <br/>(Tokyo PoP Edge Node)"]
   
-  subgraph EdgeCheck ["边缘节点判断']"]
+  subgraph EdgeCheck ["边缘节点判断"]
     TokyoPoP -->|"3. 查询本地 KV 缓存"| CheckCache{"是否命中?"}
     CheckCache -->|"3a. 命中 HIT"| ReturnHit["直接返回 cached 静态内容 <br/>(网络延迟 < 10ms!)"]
     CheckCache -->|"3b. 未命中 MISS"| PullOrigin["发起跨洲回源拉取"]
@@ -79,7 +79,7 @@ flowchart TD
   
   ReturnHit --> UserTokyo
   
-  subgraph OriginVirginia ["美国弗吉尼亚源站 (Origin Server)']"]
+  subgraph OriginVirginia ["美国弗吉尼亚源站 (Origin Server)"]
     Origin["弗吉尼亚应用主机 (Virginia Origin)"]
   end
   
@@ -282,7 +282,7 @@ YouTube/Netflix 的视频、电商的商品图、几乎所有网站的前端资�
         '因为指纹文件名哈希算法执行速度比 purge 清理速度快数百倍。'
       ],
       answer: 1,
-      explain: 'CDN 缓存失效与内容指纹。URL 是 CDN 查找缓存的唯一 Key。修改文件名指纹（Content Hashing）就是修改 Key，这能确保新旧请求在物理上完全分离，完全规避了 purge 广播同步过程中的脑裂窗口，是现代前端发布的标准动作。'
+      explain: 'HTTP 缓存键至少涉及请求方法和目标 URI。Vary 还可让同一 URL 按 Accept-Language 等请求头选择不同表示。文件名包含内容指纹时，新内容使用新 URL，减少了对全网同步清缓存的依赖。'
     },
     {
       q: '在遭遇高并发大促销活动时，如果某款爆品页面的 CDN 缓存正好过期，可能产生何种致命的系统崩溃隐患？CDN 层面该如何防御？',

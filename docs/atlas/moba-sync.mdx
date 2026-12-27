@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 UDP 低延迟网络与可靠传输协议 (KCP/FEC)](../foundations/programming-systems-primer)、[Month 5 浮点数定点化 (Fixed-Point Math) 与确定性状态机](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 实时游戏服务器广播与断线追帧算法](../cloud-enterprise-industrial/capstone-cloud-native)。它是游戏 Server/Client 架构师与实时网络工程专家研究低延迟高并发同步系统的经典宪章。
+本案例横跨 UDP 低延迟网络与可靠传输协议 (KCP/FEC)、浮点数定点化 (Fixed-Point Math) 与确定性状态机、实时游戏服务器广播与断线追帧算法。它是游戏 Server/Client 架构师与实时网络工程专家研究低延迟高并发同步系统的经典宪章。
 :::
 
 ## 1. 设计初衷：如何在弱网 4G/5G 下支撑千万级 10 人同屏 MOBA 对战？
@@ -51,16 +51,16 @@ graph TD
   Client1["玩家 1 (点击释放技能)"] -->|"1. UDP 提交按键指令 (Move/Cast)"| ServerHub["帧同步中继服务器 (Server Relay Hub)"]
   Client2["玩家 2 (点击移动)"] -->|"1. UDP 提交按键指令 (Move/Cast)"| ServerHub
   
-  subgraph ServerRelayPlane ["服务器逻辑帧收集平面 (66ms / 15 FPS)']"]
+  subgraph ServerRelayPlane ["服务器逻辑帧收集平面 (66ms / 15 FPS)"]
     ServerHub -->|"2. 收集 66ms 窗口内全员指令"| FramePacker["KeyFrame Packer (打包 KeyFrame #1204)"]
   end
   
-  subgraph LockstepBroadcastPlane ["全员广播与客户端确定性渲染平面']"]
+  subgraph LockstepBroadcastPlane ["全员广播与客户端确定性渲染平面"]
     FramePacker -->|"3. KCP/UDP 广播 KeyFrame #1204"| Client1Engine["客户端 1 (Fixed-Point 定点数 Engine)"]
     FramePacker -->|"3. KCP/UDP 广播 KeyFrame #1204"| Client2Engine["客户端 2 (Fixed-Point 定点数 Engine)"]
   end
 
-  subgraph DeterministicExecution ["客户端 100% 比特级一致执行']"]
+  subgraph DeterministicExecution ["客户端 100% 比特级一致执行"]
     Client1Engine -->|"4. 渲染 60/120 FPS 插值画面"| Screen1["手机 1 画面 (英雄命中)"]
     Client2Engine -->|"4. 渲染 60/120 FPS 插值画面"| Screen2["手机 2 画面 (英雄命中 - 100% 一致!)"]
   end
@@ -126,12 +126,12 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph MobileClients ["手机客户端平面 (确定性计算)']"]
+  subgraph MobileClients ["手机客户端平面 (确定性计算)"]
     ClientA["Player A (Unity Client, 定点数 Math)"]
     ClientB["Player B (Unity Client, 定点数 Math)"]
   end
 
-  subgraph BattleServerCluster ["对战中继服务器平面 (Battle Server)']"]
+  subgraph BattleServerCluster ["对战中继服务器平面 (Battle Server)"]
     KCPReceiver["KCP / UDP Transport Layer (FEC 纠错)"]
     FrameCollector["KeyFrame Collector (66ms 定时开帧)"]
     HistoryLogger["Frame History Logger (存储 0~N 历史帧)"]

@@ -165,10 +165,10 @@ graph TB
 
   Client["Redis 客户端 (SDK)"]:::client -->|"TCP Connection"| NetworkSocket["网络套接字 (Socket)"]:::thread
 
-  subgraph RedisServerInstance ["Redis 进程内部架构']"]
+  subgraph RedisServerInstance ["Redis 进程内部架构"]
     NetworkSocket <--->|"多路复用监听"| IOThreads["I/O 线程池 (Redis 6.0 引入/并行读写网络缓冲)"]:::thread
     
-    subgraph MainThread ["Redis 主线程 (单线程核心)']"]
+    subgraph MainThread ["Redis 主线程 (单线程核心)"]
       AE_Loop["ae 事件循环 (aeMain)"]:::loop <--->|"epoll_wait"| NetworkSocket
       AE_Loop -->|"1. 分发文件事件"| CommandExecutor["命令执行器 (命令解析与操作)"]:::loop
       

@@ -51,7 +51,7 @@ import StepFlow from '@site/src/components/StepFlow';
 
 ### 深入（选学）：立项体现的架构判断
 
-- **约束驱动简化**："单用户、本地优先"这个定位，是整个项目最重要的架构决策之一——它[让你避开一大堆分布式/多租户复杂度（M2 克制、YAGNI）](../design-patterns-lld/change-driven-design)，把精力集中在 RAG/Agent/生产工程的核心展示上。**好的范围定义本身就是好架构。**
+- **约束驱动简化**："单用户、本地优先"这个定位，是整个项目最重要的架构决策之一——它[M4L1 从变化出发，避免过度设计](../design-patterns-lld/change-driven-design)，把精力集中在 RAG/Agent/生产工程的核心展示上。**好的范围定义本身就是好架构。**
 - **可运行优先于完美**："无 API key 可跑 mock 路径"是刻意的需求——它保证项目**任何人随时能跑起来**（可演示、可评审），这比"接了最强模型但别人跑不起来"重要得多（[呼应 M11 可运营 > 炫技](../production-ai-platform/capstone-ai-platform)）。
 - **对齐验收与展示**：立项时就想好[最终怎么展示（M12L12）](./showcase-and-path)——验收标准应该正好是你展示时要证明的东西。以终为始。
 - **别过度设计立项**：立项文档要精悍（一页足矣），不是越长越好——它是[决策工具不是仪式（M2）](../system-design-bridge/design-methodology)。花两小时想清楚，而非两天写华丽文档。

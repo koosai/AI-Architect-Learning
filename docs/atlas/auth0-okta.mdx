@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 密码学非对称加密与 JWT 签名验证](../foundations/programming-systems-primer)、[Month 4 OAuth 2.0 / OIDC 协议规范与 PKCE 安全防截获](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 企业级多租户 (Multi-Tenant) 物理隔离与 Zero Trust 身份云](../cloud-enterprise-industrial/capstone-cloud-native)。它是 Web 安全架构师与 IDaaS 平台工程专家研究身份认证标准化与高可用零信任架构的教科书级标杆。
+本案例横跨 密码学非对称加密与 JWT 签名验证、OAuth 2.0 / OIDC 协议规范与 PKCE 安全防截获、企业级多租户 (Multi-Tenant) 物理隔离与 Zero Trust 身份云。它是 Web 安全架构师与 IDaaS 平台工程专家研究身份认证标准化与高可用零信任架构的教科书级标杆。
 :::
 
 ## 1. 设计初衷：如何构建支持千万级 App 无状态验签与多租户隔离的 IDaaS 云平台？
@@ -50,14 +50,14 @@ Auth0 和 Okta 的核心设计用意在于：**基于 <GlossaryTerm term="OAuth 
 graph TD
   UserClient["单页应用 SPA / 移动 App (Public Client)"] -->|"1. 动态生成 Verifier & Challenge"| AuthServer["Auth0 / Okta 认证服务器"]
   
-  subgraph PKCEAuthPlane ["OAuth 2.0 OIDC + PKCE 授权码流程']"]
+  subgraph PKCEAuthPlane ["OAuth 2.0 OIDC + PKCE 授权码流程"]
     AuthServer -->|"2. 用户登录 & MFA 验证"| UserAuth{"登录成功?"}
     UserAuth -->|"3. 成功并返回 Authorization Code"| UserClient
     UserClient -->|"4. 携带 Code + Code Verifier 兑换"| TokenEndpoint["Token Endpoint"]
     TokenEndpoint -->|"5. 校验 Verifier 哈希"| TokenGen["生成 RS256 签名的 ID Token & Access Token"]
   end
 
-  subgraph StatelessJWKSPlane ["微服务本地 0 查库 JWKS 验签平面']"]
+  subgraph StatelessJWKSPlane ["微服务本地 0 查库 JWKS 验签平面"]
     TokenGen -->|"6. 颁发 JWT Access Token"| UserClient
     UserClient -->|"7. 带着 Bearer JWT 请求 API"| Microservice["Backend API Microservice"]
     Microservice <--->|"8. 定期下载 RSA 公钥 (0 查 DB)"| JWKSEndpoint["/.well-known/jwks.json (JWKS 公钥池)"]
@@ -124,12 +124,12 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientAndGateway ["客户端与网关平面']"]
+  subgraph ClientAndGateway ["客户端与网关平面"]
     SPAApp["Single Page App (Browser)"]
     BackendAPI["Backend Microservice (API Node)"]
   end
 
-  subgraph Auth0PlatformPlane ["Auth0 IDaaS 平台核心']"]
+  subgraph Auth0PlatformPlane ["Auth0 IDaaS 平台核心"]
     UniversalLogin["Universal Login Engine"]
     ActionSandbox["Auth0 Actions (Node.js Hook 沙箱)"]
     TokenIssuer["RS256 Token Issuer (用私钥签名)"]

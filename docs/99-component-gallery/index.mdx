@@ -38,8 +38,8 @@ import EvolutionTimeline from '@site/src/components/EvolutionTimeline';
 <ChapterMeta
   time="约 3 小时"
   prereqs={[
-    { label: '系统架构总览', href: '#' },
-    { label: 'Python 编程基础', href: '#' }
+    { label: '系统架构总览', href: '../start/roadmap' },
+    { label: 'Python 编程基础', href: '../foundations/programming-systems-primer' }
   ]}
   outcome="学完本章，你将能熟练操作缓存淘汰模拟器，并徒手估算高并发系统的存储容量。"
   howToUse="请先跟随 GuidedExercise 完成基础实验，然后在 SystemSimulator 中调整参数观察缓存命中率的变化。"
@@ -326,7 +326,7 @@ print(f"斐波那契序列前 5 项的和: {total_sum}")
         '因为分位数能直接计算出数据库主从延迟。'
       ],
       answer: 1,
-      explain: '在分布式架构中，一个用户的页面渲染往往需要发起几十次微服务子请求。只要 1% 的子请求发生阻塞（p99 飙升），在统计学上这名用户感受到的网页载入就是 100% 变慢。因此，平均数是不具代表性的“欺骗性指标”。'
+      explain: '平均数可能掩盖长尾。假设页面等待所有下游，且每次请求独立地有 1% 的概率超时。至少一个超时的概率为 1 − 0.99ⁿ，50 次约 39.5%，100 次约 63.4%。若故障相关或允许提前返回，需另建模型。'
     },
     {
       q: '一致性哈希 (Consistent Hashing) 最核心解决了什么问题？',

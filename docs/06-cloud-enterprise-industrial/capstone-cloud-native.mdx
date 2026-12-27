@@ -35,24 +35,24 @@ M5 你设计了短链/高可用服务（负载均衡 + 限流 + 熔断 + 复制 
 
 ```mermaid
 graph TD
-    subgraph Developer_Zone ["开发与代码管理']"]
+    subgraph Developer_Zone ["开发与代码管理"]
         Git_Repo["应用代码 Git 仓库"] -->|"Git Push / PR 合并"| CI_Trigger([CI 流水线触发])
     end
 
-    subgraph CI_Pipeline ["持续集成 (CI Pipeline - M6L6)']"]
+    subgraph CI_Pipeline ["持续集成 (CI Pipeline - M6L6)"]
         CI_Trigger --> Lint["代码 Lint & 安全漏洞扫描"]
         Lint --> Unit_Tests["单元测试与集成测试"]
         Unit_Tests --> Build_Image["Docker 镜像多阶段构建 (M6L1)"]
         Build_Image --> Push_Registry["推送镜像至私有制品库 (Registry)"]
     end
 
-    subgraph GitOps_Zone ["声明式持续交付 (CD - ArgoCD/GitOps)']"]
+    subgraph GitOps_Zone ["声明式持续交付 (CD - ArgoCD/GitOps)"]
         Push_Registry -->|"自动更新版本 Sha"| GitOps_Repo["GitOps 环境声明仓库"]
         GitOps_Repo -->|"Webhook 触发 / 定时拉取"| GitOps_Engine["GitOps 同步引擎 (ArgoCD)"]
         GitOps_Engine -->|"1. 比较 Actual vs Desired"| Reconcile_Loop["K8s / Cloud Provider (调和)"]
     end
 
-    subgraph Cluster_Deploy ["生产运行时环境 (K8s)']"]
+    subgraph Cluster_Deploy ["生产运行时环境 (K8s)"]
         Reconcile_Loop -->|"2. 金丝雀部署 (Canary Rollout)"| Canary_Pods["Canary 实例 (10% 流量)"]
         Reconcile_Loop -->|"3. HPA 自动缩伸"| Stable_Pods["Stable 实例 (90% 流量)"]
         Canary_Pods -->|"遥测指标汇报"| Prometheus["可观测系统 (Prometheus / SLO 告警)"]
@@ -111,17 +111,17 @@ flowchart TD
 
 ```mermaid
 graph LR
-    subgraph Spec ["期望状态声明 (Desired State)']"]
+    subgraph Spec ["期望状态声明 (Desired State)"]
         YAML["YAML 配置 / Git 提交<br>(e.g., replicas: 3, port: 8080)"]
     end
 
-    subgraph Reconciler ["调和回路 (Reconciliation Loop)']"]
+    subgraph Reconciler ["调和回路 (Reconciliation Loop)"]
         Compare{"对比状态 (Compare)"}
         Observe["观察当前状态 (Observe / Actual State)"]
         Act["执行收敛操作 (Act / Take Action)"]
     end
 
-    subgraph Runtime ["物理运行环境 (Actual State)']"]
+    subgraph Runtime ["物理运行环境 (Actual State)"]
         Actual_Env["运行容器 / 负载均衡 / 云资源"]
     end
 
@@ -141,7 +141,7 @@ graph LR
 
 <ResearchNote
   title="云原生交付：把设计变成可靠、可演进的运行系统"
-  source="CNCF Cloud Native 定义；Google SRE；<GlossaryTerm term='DORA' definition='DORA 度量 (DevOps Research and Assessment)：Google DevOps 研究团队制定的一套旨在科学度量交付团队工程效能的核心评估标准。主要包含部署频率（Deployment Frequency）、变更前置时间（Lead Time for Changes）、服务恢复时间（Time to Restore Service）和变更失败率（Change Failure Rate）四个黄金指标。'>DORA</GlossaryTerm> / Accelerate；The Twelve-Factor App"
+  source="CNCF Cloud Native 定义；Google SRE；DORA / Accelerate；The Twelve-Factor App"
   href="https://github.com/cncf/toc/blob/main/DEFINITION.md"
   insight="CNCF 定义云原生为：用容器、不可变基础设施、声明式 API、自动化运维构建“可弹性伸缩、可恢复、可频繁低风险变更”的系统。其底层统一范式是声明式 + 调和；其效能由 DORA 四指标度量。交付链各环节（容器/K8s/IaC/CICD/可观测）协同，缺一则有短板。"
   application="交付一个服务：容器化 → 声明式部署（K8s）→ IaC 建环境 → CI/CD 自动化（含金丝雀+回滚）→ 可观测兜底。用 GitOps 把声明集中到 Git。用 DORA 四指标度量整条链的效能，找最弱环节优化。"

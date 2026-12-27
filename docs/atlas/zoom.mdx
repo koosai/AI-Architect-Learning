@@ -82,18 +82,18 @@ mindmap
 
 ```mermaid
 flowchart TB
-  subgraph Clients ["客户端层']"]
+  subgraph Clients ["客户端层"]
     C1["Speaker Client (Broadcaster)"]
     C2["Attendee 1 (High Bandwidth Desktop)"]
     C3["Attendee 2 (Low Bandwidth Mobile)"]
   end
 
-  subgraph Control_Plane ["控制平面 (Signaling Cluster)']"]
+  subgraph Control_Plane ["控制平面 (Signaling Cluster)"]
     ZC["Zone Controller (信令与路由中心)"]
     Auth["Auth & Billing Service"]
   end
 
-  subgraph Media_Plane ["媒体平面 (Global MMR Network)']"]
+  subgraph Media_Plane ["媒体平面 (Global MMR Network)"]
     MMR_US["US West MMR Node (SFU)"]
     MMR_EU["EU Central MMR Node (Cascaded)"]
     MMR_ASIA["Asia East MMR Node (Cascaded)"]

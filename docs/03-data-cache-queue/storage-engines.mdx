@@ -58,7 +58,7 @@ flowchart TD
 
 ### 基础：一次读写的路径
 
-一次写大致是：请求 → 内存缓冲（写日志保证不丢，回扣 [L1 持久化](../foundations/programming-systems-primer)）→ 最终落盘。一次读：先查内存/缓存，未命中再去磁盘。**磁盘访问比内存慢几个数量级（回扣 [L1 延迟表](../foundations/request-path)），所以引擎的全部精巧都在"尽量少碰磁盘、碰也要顺序碰"。**
+一次写大致是：请求 → 内存缓冲（写日志保证不丢，回扣 [L1 持久化](../foundations/programming-systems-primer)）→ 最终落盘。一次读：先查内存/缓存，未命中再去磁盘。**磁盘访问比内存慢几个数量级（回扣 [M1L1 延迟表](../foundations/programming-systems-primer)），所以引擎的全部精巧都在"尽量少碰磁盘、碰也要顺序碰"。**
 
 ### 进阶：B-tree vs LSM-tree
 
@@ -68,7 +68,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  subgraph BTreeStructure ["B-Tree 磁盘节点页结构 (B-Tree Disk Page Layout)']"]
+  subgraph BTreeStructure ["B-Tree 磁盘节点页结构 (B-Tree Disk Page Layout)"]
     direction TB
     Root["根节点页 (Root Page)<br/>- 包含 Key 范围与子页物理指针"]
     

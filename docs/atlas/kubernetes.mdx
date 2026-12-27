@@ -166,14 +166,14 @@ graph TB
 
   Client["Kubectl / Client-Go"]:::client -->|"HTTPS REST API"| APIServer["kube-apiserver (控制面入口)"]:::master
 
-  subgraph ControlPlane ["Kubernetes Master 控制平面']"]
+  subgraph ControlPlane ["Kubernetes Master 控制平面"]
     APIServer <--->|"Raft 数据同步与读取"| etcdCluster[("etcd 强一致数据库 (Raft Group)")]:::storage
     
     ControllerManager["kube-controller-manager (各种核心控制器)"]:::master -->|"List-Watch 状态变更"| APIServer
     Scheduler["kube-scheduler (调度选择节点)"]:::master -->|"List-Watch 并绑定节点"| APIServer
   end
 
-  subgraph WorkerNode ["Kubernetes Worker 工作节点 (以一台主机为例)']"]
+  subgraph WorkerNode ["Kubernetes Worker 工作节点 (以一台主机为例)"]
     Kubelet["kubelet (节点守护进程)"]:::node -->|"1. List-Watch 本节点 Pod 并汇报状态"| APIServer
     
     Kubelet -->|"2. 容器生命周期管理 (gRPC/CRI)"| ContainerRuntime["Container Runtime (containerd)"]:::node

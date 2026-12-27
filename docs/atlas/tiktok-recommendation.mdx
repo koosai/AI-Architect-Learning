@@ -248,11 +248,11 @@ graph TD
     classDef serving fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px;
     classDef network fill:#fff9c4,stroke:#fbc02d,stroke-width:1px;
 
-    subgraph TrainingSystem ["1. 训练子系统']"]
+    subgraph TrainingSystem ["1. 训练子系统"]
         TrainingWorker["Training Workers"]:::training -->|"高频更新"| TrainingPS["Training Parameter Server<br/>(存储完整模型、可读写)"]:::training
     end
 
-    subgraph ServingSystem ["2. 在线推理子系统']"]
+    subgraph ServingSystem ["2. 在线推理子系统"]
         ServingPS["Serving Parameter Server<br/>(内存只读、高并发)"]:::serving -->|"只读加载"| ServingWorker["Serving Predictors"]:::serving
     end
 
@@ -262,7 +262,7 @@ graph TD
 
 <ResearchNote
   title="Monolith：在大规模在线推荐系统上克服批处理高昂延迟与碰撞"
-  source="Zhu et al. (2022), Monolith: Real-Time Recommendation System with Collisionless Embedding Table (arXiv)"
+  source="Liu et al. (2022), Monolith: Real-Time Recommendation System with Collisionless Embedding Table (arXiv)"
   href="https://arxiv.org/abs/2209.07663"
   insight="字节跳动 Monolith 团队指出，传统的 recommendation 网络通常为了计算敏捷而容忍哈希碰撞。这在亿级规模下会显著折损小众垂直领域视频的长尾推荐质量。Monolith 提出了使用 Cuckoo 散列表实现“无碰撞”稀疏特征字典；并通过训练-服务分离的 PS 控制与动态增量同步，在秒级日志闭环中维持万亿参数的模型新鲜度。"
   application="架构启示：在大规模 AI 场景下，不要指望把所有参数塞进单机内存，也不要进行高开销的定期全量模型下发。参数服务器（PS）的分离设计配合只写 Diff 增量的同步架构，是万亿级参数工程落地的终极选择。这也呼应了 Month 11 的高可用和平台演化。"
@@ -464,7 +464,7 @@ TikTok 在实时高吞吐推荐和分钟级同步上面临着以下维度的架�
 
 ## 来源清单
 
-*   [Zhu et al. (2022), Monolith: Real-Time Recommendation System with Collisionless Embedding Table (arXiv)](https://arxiv.org/abs/2209.07663)
+*   [Liu et al. (2022), Monolith: Real-Time Recommendation System with Collisionless Embedding Table (arXiv)](https://arxiv.org/abs/2209.07663)
 *   [ByteDance Engineering Blog: Behind the Scenes of TikTok Recommendation Engine](https://medium.com/bytedance-tech)
 *   [Apache Flink Documentation: Streaming Joins and Windowed Operations](https://flink.apache.org/)
 *   [High Scalability: ByteDance's Monolith Real-Time ML serving architecture details](https://highscalability.com/bytedance-monolith-real-time-ml-serving/)

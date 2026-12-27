@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 3 云原生存算分离架构与微服务 Coordinator 模式](../foundations/programming-systems-primer)、[Month 5 高维向量 ANN 近似最近邻检索与 HNSW 图算法](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 大模型 RAG 向量数据库选型与标量过滤](../cloud-enterprise-industrial/capstone-cloud-native)。它是 AI 基础设施架构师研究高维向量数据库与海量非结构化数据检索的标杆教案。
+本案例横跨 云原生存算分离架构与微服务 Coordinator 模式、高维向量 ANN 近似最近邻检索与 HNSW 图算法、大模型 RAG 向量数据库选型与标量过滤（[相关基础课](../rag/vector-search)）。它是 AI 基础设施架构师研究高维向量数据库与海量非结构化数据检索的标杆教案。
 :::
 
 ## 1. 设计初衷：如何在十亿级高维向量下实现存算分离与极速 ANN 检索？
@@ -37,7 +37,7 @@ import PyRunner from '@site/src/components/PyRunner';
 在 GenAI 和 RAG 时代，文本、图片和视频被神经网络编码为 768 或 1536 维度的浮点数向量（Vector）。
 
 传统数据库在处理高维向量相似度检索（Cosine / L2 Distance）时陷入物理困境：
-1. **“维度灾难 (Curse of Dimensionality)”引发全表扫描爆仓**：在 1536 维空间中，传统的 B+ 树或 R 树索引彻底失效。如果对 1 亿个向量进行暴力精确计算（Flat Search），单次查询需要数分钟，CPU 100% 挂起。
+1. **高维精确检索成本**：1 亿条 1536 维的 float32 向量仅原始数据就约占 614.4 GB。全量扫描的耗时取决于内存带宽、设备数量和并行度。用实际数据比较精确检索与近似检索的延迟和召回率。
 2. **单机内存装不下十亿级高维向量**：1 亿个 1536 维 FP32 向量仅原始数据就需要 **600 GB 内存**；若加上 HNSW 图索引，显存/内存消耗将突破 **1.2 TB**。单机无法横向扩展。
 3. **“写阻塞读”与状态绑定导致扩展困难**：在向量插入（Bulk Insert）、索引构建（Index Building）和实时 ANN 检索同时发生时，CPU 密集型的索引构建会把检索 Worker 的算力彻底抢占，导致查询 Latency 严重飙升。
 

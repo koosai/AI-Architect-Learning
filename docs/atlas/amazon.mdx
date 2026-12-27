@@ -165,14 +165,14 @@ graph TB
 
   ClientApp["用户客户端 (User Browser)"] -->|"发起主页请求"| PageComposer["页面装配器 (Page Composer)<br/>负责并发发起上百个小微服务请求并拼装 Widget"]:::page
   
-  subgraph AmazonSOASystem ["面向服务微服务平面 (无全局 SQL DB)']"]
+  subgraph AmazonSOASystem ["面向服务微服务平面 (无全局 SQL DB)"]
     PageComposer -->|"调用/合并数据"| PricingService["价格微服务 (Pricing)"]:::service
     PageComposer -->|"调用/合并数据"| ReviewService["评论微服务 (Reviews)"]:::service
     PageComposer -->|"调用/合并数据"| RecommendService["推荐微服务 (Recommend)"]:::service
     PageComposer -->|"读写操作"| CartService["购物车微服务 (Cart Service)"]:::service
   end
 
-  subgraph DynamoMasterlessStorage ["Dynamo 去中心化存储容器']"]
+  subgraph DynamoMasterlessStorage ["Dynamo 去中心化存储容器"]
     CartService -->|"写入 Cart(W=1) / 读 Cart"| StorageNodeA["存储节点 Node-A (VNode 1)"]:::storage
     StorageNodeA <--->|"Gossip 拓扑与 Merkle 逆熵"| StorageNodeB["存储节点 Node-B (VNode 2)"]:::storage
     StorageNodeB <--->|"Gossip 拓扑与 Merkle 逆熵"| StorageNodeC["存储节点 Node-C (VNode 3)"]:::storage
@@ -224,7 +224,7 @@ graph TD
 
 ```mermaid
 graph TD
-  subgraph ConsistentHashRing ["Dynamo 一致性哈希 Token 环 (含虚拟节点)']"]
+  subgraph ConsistentHashRing ["Dynamo 一致性哈希 Token 环 (含虚拟节点)"]
     RingOuter(("Consistent Hashing Ring"))
     
     NodeA1["VNode A-1 (物理 Node A)"]
@@ -291,7 +291,7 @@ graph TD
   classDef backup fill:#fff9c4,stroke:#fbc02d,stroke-width:1.5px;
   classDef error fill:#ffebee,stroke:#c62828,stroke-width:1.5px;
 
-  subgraph PreferenceList ["正常首选存储列表 (N=3)']"]
+  subgraph PreferenceList ["正常首选存储列表 (N=3)"]
     Node1["Node 1 (写成功)"]:::node
     Node2["Node 2 (已挂掉/卡死)"]:::error
     Node3["Node 3 (写成功)"]:::node
@@ -699,7 +699,7 @@ else:
   title="购物车宁可冲突也不宕机:Dynamo 的可用性优先"
   source="Dynamo 论文(SOSP 2007)"
   href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
-  insight="Dynamo 为「永远可加购」牺牲强一致——写永不拒绝,分区冲突留到读时用向量时钟检测,购物车合并取并集(宁可复活已删商品也不丢加购);Bezos API mandate 则强制一切团队只经服务接口通信,逼出了 SOA。"
+  insight="Dynamo 优先接收购物车写入，在副本冲突时用向量时钟识别并发版本。合并取并集可能让已删除的商品重新出现。若可达节点或容量不足，写入仍会失败。"
   application="架构启示:高可用系统要按业务容忍度选一致性——购物车「多一件」可接受、「加不进」不可接受,于是选 AP + 应用层合并;组织上用 API 强制解耦比架构图更能造出微服务。"
 />
 

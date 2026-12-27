@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 4 设计模式与状态机 LLD](../foundations/programming-systems-primer)、[Month 5 API 网关与 OAuth 安全沙箱](../core-components/api-gateway)、[Month 6 云原生微内核与插件扩展模式](../cloud-enterprise-industrial/capstone-cloud-native)。它向系统架构师展示了在一个被数十万家企业重度定制的商业协作生态中，如何在“代码无限扩展”与“数据绝对安全”这一天平两端完成高超的工程平衡。
+本案例横跨 设计模式与状态机 LLD（[相关基础课](../design-patterns-lld/overview)）、[Month 5 API 网关与 OAuth 安全沙箱](../core-components/api-gateway)、[Month 6 云原生微内核与插件扩展模式](../cloud-enterprise-industrial/capstone-cloud-native)。它向系统架构师展示了在一个被数十万家企业重度定制的商业协作生态中，如何在“代码无限扩展”与“数据绝对安全”这一天平两端完成高超的工程平衡。
 :::
 
 ## 1. 设计初衷：如何在企业内网安全运行第三方代码？
@@ -104,22 +104,22 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientUI ["浏览器端']"]
+  subgraph ClientUI ["浏览器端"]
     MainApp["Jira Board 交互应用 (React)"]
     IframeContainer["Secure Iframe 远程插件沙箱"]
   end
 
-  subgraph AtlassianCloud ["Atlassian 云服务器平面']"]
+  subgraph AtlassianCloud ["Atlassian 云服务器平面"]
     APIProxy["核心 API 代理网关 (Gateway)"]
     WorkflowEngine["工作流状态机引擎 (Workflow Engine)"]
     
-    subgraph ForgeRuntime ["Forge Serverless 沙箱机房 (Golang/V8 Isolate)']"]
+    subgraph ForgeRuntime ["Forge Serverless 沙箱机房 (Golang/V8 Isolate)"]
       HostService["Forge 宿主调度服务"]
       V8Sandbox["V8 Isolate 沙箱容器 (Node.js App)"]
     end
   end
 
-  subgraph TenantData ["租户隔离存储平面']"]
+  subgraph TenantData ["租户隔离存储平面"]
     TenantDB[("PostgreSQL 租户数据库")]
     ForgeStore[("Forge Key-Value 隔离存储区")]
   end

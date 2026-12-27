@@ -60,7 +60,7 @@ flowchart TD
 
 ### 基础：继承（is-a）vs 组合（has-a）
 
-- **继承**：`RubberDuck` **是一种** `Duck`——继承它的实现。它在编译期通过 <GlossaryTerm term="Compile-time Binding" definition="编译期绑定 (静态绑定)：对象的类型关系与方法调用在编译或代码声明阶段就已经完全确定，无法在运行过程中进行动态更改。继承就是典型的编译期绑定。">编译期静态绑定 (Compile-time Binding)</GlossaryTerm> 硬编码了父子依赖，强耦合父类，改父类可能波及所有子类（[脆弱基类](#)）。
+- **继承**：`RubberDuck` 继承 `Duck` 时，父类与子类存在结构依赖。父类修改可能影响所有子类，这叫脆弱基类问题。继承关系固定并不排斥运行时动态分派。
 - <GlossaryTerm term="Composition" definition="组合：一个对象“拥有（has-a）”另一些对象/行为，通过持有并委托它们来实现功能，而不是继承。可灵活拼装、可运行时替换。">组合（has-a）</GlossaryTerm>：`Duck` **拥有一个** `FlyBehavior`——把"怎么飞"做成一个可替换的部件，鸭子持有它并通过 <GlossaryTerm term="Behavior Delegation" definition="行为委托：一个对象将自身的某个方法调用转交给另一个关联对象进行处理的编程模式。是组合优于继承中实现代码复用的核心机制，可有效避免继承的深层依赖。">行为委托 (Behavior Delegation)</GlossaryTerm> 执行它。
 
 ### 进阶：把"会变的行为"组合进来
@@ -109,15 +109,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  subgraph FragileBaseClassProblem ["脆弱基类改动传导 (Fragile Base Class Propagation Cascade)']"]
+  subgraph FragileBaseClassProblem ["脆弱基类改动传导 (Fragile Base Class Propagation Cascade)"]
     direction TB
     
-    subgraph ParentClass ["父类 (Super Class V1)']"]
+    subgraph ParentClass ["父类 (Super Class V1)"]
       Add1["add(item) <br/>{保存数据}"]
       AddAll1["addAll(items) <br/>{循环调用 add(item)}"]
     end
     
-    subgraph ChildClass ["子类 (Sub Class)']"]
+    subgraph ChildClass ["子类 (Sub Class)"]
       Count["count = 0 <br/>(记录数据总数)"]
       AddChild["add(item) <br/>{count++; super.add()}"]
       AddAllChild["addAll(items) <br/>{count += items.len; super.addAll()}"]

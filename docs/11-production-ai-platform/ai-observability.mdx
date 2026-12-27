@@ -17,7 +17,7 @@ import StepFlow from '@site/src/components/StepFlow';
 
 <ChapterMeta
   time="约 2 小时"
-  prereqs={[{label: 'M6L7 可观测进阶', href: '../cloud-enterprise-industrial/observability-advanced'}, {label: 'M10L10 多 Agent 运维', href: '../multi-agent-protocols/multi-agent-ops'}, {label: 'M1L11 可观测', href: '../foundations/observability'}]}
+  prereqs={[{label: 'M6L7 可观测进阶', href: '../cloud-enterprise-industrial/observability-advanced'}, {label: 'M10L10 多 Agent 运维', href: '../multi-agent-protocols/multi-agent-ops'}, {label: 'M1L12 可观测', href: '../foundations/observability'}]}
   outcome="能为 LLM/RAG/Agent 系统做可观测：用 trace 串起一次请求的每一步（检索/调用/工具），采集质量+成本+延迟+token 指标，出问题能定位归因。理解它就是分布式追踪用在 AI 上。"
   howToUse="先看“黑盒出问题不知哪坏的”，再学 AI 可观测三支柱，最后做 LLM trace lab。"
 />
@@ -257,7 +257,7 @@ python labs/month11/m11l4_observability/test_observability.py
 
 ### 2. 可观测是"AI 工程"区别于"调 API"的分水岭
 
-会调用一个 LLM API 是入门；能运营一个 AI 系统靠的是可观测。原因很直接：**你无法优化、无法保障、无法追责你看不见的东西**。没有可观测的团队，面对"答错了/变慢了/变贵了"只能靠猜、靠改一版看一版、靠用户投诉——每个问题都是一次盲人摸象。有可观测的团队，任何问题都能顺着 **Metrics（哪个指标异常）→ Traces（哪类请求哪一步）→ Logs（那一步具体发生了什么）** 一路查到根因，用数据而非直觉决策。这套能力不是 AI 独有的——它正是 [M1L11 可观测](../foundations/observability)、[M6L7 分布式追踪](../cloud-enterprise-industrial/observability-advanced)、[M10L10 多 Agent 运维](../multi-agent-protocols/multi-agent-ops) 反复讲的同一件事，只是对象换成了 LLM/RAG/Agent，多了 token/成本/质量几个维度。这再次印证全书主线：**AI 系统的可运营性，绝大部分是传统系统工程能力的迁移**。一个有扎实可观测功底的工程师转做 AI，会比一个只会调 prompt 的人可靠得多——因为他知道生产系统的真正难点从来不在"让它工作一次"，而在"当它出问题时你能多快搞清楚为什么"。这也是为什么本书把可观测在多个月反复锤：它是把玩具变成生产系统的那道分水岭。
+会调用一个 LLM API 是入门；能运营一个 AI 系统靠的是可观测。原因很直接：**你无法优化、无法保障、无法追责你看不见的东西**。没有可观测的团队，面对"答错了/变慢了/变贵了"只能靠猜、靠改一版看一版、靠用户投诉——每个问题都是一次盲人摸象。有可观测的团队，任何问题都能顺着 **Metrics（哪个指标异常）→ Traces（哪类请求哪一步）→ Logs（那一步具体发生了什么）** 一路查到根因，用数据而非直觉决策。这套能力不是 AI 独有的——它正是 [M1L12 可观测](../foundations/observability)、[M6L7 分布式追踪](../cloud-enterprise-industrial/observability-advanced)、[M10L10 多 Agent 运维](../multi-agent-protocols/multi-agent-ops) 反复讲的同一件事，只是对象换成了 LLM/RAG/Agent，多了 token/成本/质量几个维度。这再次印证全书主线：**AI 系统的可运营性，绝大部分是传统系统工程能力的迁移**。一个有扎实可观测功底的工程师转做 AI，会比一个只会调 prompt 的人可靠得多——因为他知道生产系统的真正难点从来不在"让它工作一次"，而在"当它出问题时你能多快搞清楚为什么"。这也是为什么本书把可观测在多个月反复锤：它是把玩具变成生产系统的那道分水岭。
 
 ### 3. 真实案例：一次成本暴涨的排查
 

@@ -45,7 +45,7 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ### 深入（选学）：编排的工程要点
 
-- **并行的难点是聚合和部分失败**：扇出容易，**聚合难**——多个 Agent 的结果怎么合并成一致的产出（[冲突 M10L8](./conflict-consensus)）？如果某个 Agent 失败/超时怎么办（[呼应 M5 尾延迟、部分失败](../foundations/performance-and-latency)）？要设计：等所有/等多数/超时降级，以及结果合并逻辑。
+- **并行的难点是聚合和部分失败**：扇出容易，**聚合难**——多个 Agent 的结果怎么合并成一致的产出（[冲突 M10L8](./conflict-consensus)）？如果某个 Agent 失败/超时怎么办（[M1L15 尾延迟](../foundations/performance-and-latency)）？要设计：等所有/等多数/超时降级，以及结果合并逻辑。
 - **混合编排**：真实任务常是**顺序 + 并行混合**——先并行调研（无依赖），再顺序“汇总→出方案→审查”（有依赖）。像一个有并行段和串行段的工作流（[呼应 M9L5 规划里的依赖图](../agent-architectures/planning-decomposition)）。
 - **并行放大成本**：N 个 Agent 同时跑 = N 份 token 成本同时产生（[M10L10](./multi-agent-ops)）——并行省的是时间，不是钱。要权衡“提速”vs“成本”。
 - **依赖关系决定一切**：编排的本质是按子任务的**依赖图（DAG）**安排执行——无依赖的并行、有依赖的串行。这和 [构建系统、数据管道、CI 的依赖编排](../cloud-enterprise-industrial/cicd-pipelines) 是同一个问题。识别依赖（[M9L5](../agent-architectures/planning-decomposition)）是编排的前提。
@@ -93,7 +93,7 @@ graph TD
 
     Input["评估竞品大任务"] --> Split["1. 扇出任务拆分 (Fan-out)"]:::fan
     
-    subgraph ParallelExecution ["并发执行层 (互相独立无依赖)']"]
+    subgraph ParallelExecution ["并发执行层 (互相独立无依赖)"]
         Split -->|"子任务 1"| AgentA["调研竞品 A (Worker A)"]:::worker
         Split -->|"子任务 2"| AgentB["调研竞品 B (Worker B)"]:::worker
         Split -->|"子任务 3"| AgentC["调研竞品 C (Worker C)"]:::worker
@@ -232,7 +232,7 @@ python labs/month10/m10l5_orchestration/test_orchestration.py
 
 ### 3. 真实案例：并行提速 vs 成本的权衡
 
-一个常见的真实决策：一个多 Agent 任务（如"从五个角度分析一份合同"）可以并行扇出五个 Agent 同时分析，几秒出结果；也可以顺序一个个分析，慢但便宜。并行把延迟从"五份之和"降到"最慢一份"，体验好得多——但**成本一样是五份 token**（甚至因为要聚合/协调更多）。所以并行的取舍是"用钱换时间"：延迟敏感的交互场景值得并行，成本敏感的批处理场景可能宁可串行。这和 [M5/L15 的延迟vs成本权衡](../foundations/performance-and-latency) 是同一类判断。架构师要清楚：**多 Agent 并行省的是墙钟时间，不是账单**——别以为并行"更高效"就一定更好，要看你优化的是延迟还是成本。
+一个常见的真实决策：一个多 Agent 任务（如"从五个角度分析一份合同"）可以并行扇出五个 Agent 同时分析，几秒出结果；也可以顺序一个个分析，慢但便宜。并行把延迟从"五份之和"降到"最慢一份"，体验好得多——但**成本一样是五份 token**（甚至因为要聚合/协调更多）。所以并行的取舍是"用钱换时间"：延迟敏感的交互场景值得并行，成本敏感的批处理场景可能宁可串行。这和 [M1L15 的延迟与成本权衡](../foundations/performance-and-latency) 是同一类判断。架构师要清楚：**多 Agent 并行省的是墙钟时间，不是账单**——别以为并行"更高效"就一定更好，要看你优化的是延迟还是成本。
 
 ### 4. 架构师深问（给自己 30 分钟）
 

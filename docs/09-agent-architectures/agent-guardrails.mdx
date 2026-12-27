@@ -47,7 +47,7 @@ Agent 的安全风险比纯 LLM 高一个量级：
 
 ### 进阶：沙箱与防注入
 
-- <GlossaryTerm term="Sandboxing" definition="沙箱：把 Agent 的执行环境隔离起来——限制它能访问的文件、网络、系统资源，即使它（被诱导）尝试越权或破坏，影响也被关在沙箱内。是 Agent 安全的纵深防御。">沙箱（sandboxing）</GlossaryTerm>：把 Agent 的执行环境隔离——限制能访问的文件、网络、系统资源（[呼应 M6L1 容器隔离、M5L8 舱壁](./tools-and-boundaries)）。即使 Agent 被诱导做坏事，破坏也被关在沙箱里。尤其当 Agent 能执行代码/命令时，沙箱是必须的。
+- <GlossaryTerm term="Sandboxing" definition="沙箱：把 Agent 的执行环境隔离起来——限制它能访问的文件、网络、系统资源，即使它（被诱导）尝试越权或破坏，影响也被关在沙箱内。是 Agent 安全的纵深防御。">沙箱（sandboxing）</GlossaryTerm>：把 Agent 的执行环境隔离——限制能访问的文件、网络、系统资源（[M9L2 工具与权限边界](./tools-and-boundaries)）。即使 Agent 被诱导做坏事，破坏也被关在沙箱里。尤其当 Agent 能执行代码/命令时，沙箱是必须的。
 - <GlossaryTerm term="Prompt Injection" definition="提示注入：攻击者在 Agent 会读到的内容里（用户输入、网页、文档、工具返回）藏入恶意指令，企图劫持 Agent 去执行非预期的危险操作。是 Agent 特有的重要安全威胁。">prompt injection（提示注入）</GlossaryTerm>：攻击者在 Agent 会读到的内容（用户输入、检索到的网页/文档、工具返回）里藏恶意指令，劫持 Agent。当恶意的 Prompt 藏于 Agent 调取读取的网页、文档或第三方 API 返回数据中时，这被称为 **<GlossaryTerm term="Indirect Prompt Injection" definition="间接提示注入：攻击者不直接与 LLM 交互，而是通过把恶意指令藏在 Agent 会读取的外部文档、网页或第三方 API 返回数据中，当 Agent 执行检索工具读取这些数据时被动态劫持的攻击方式。">间接提示注入 (Indirect Prompt Injection)</GlossaryTerm>**。防御：**把“数据”和“指令”隔离**（[M7L4](../llm-systems/prompting-basics)）、对 Agent 的动作做独立的[权限/校验（M9L2）](./tools-and-boundaries)（不因为“是 Agent 决定的”就放行）、危险动作人确认——核心是**不让外部内容能直接触发危险动作**。
 
 ### 深入（选学）：分层安全与“最小信任”
@@ -142,7 +142,7 @@ graph LR
     
     LLM -->|"5. 决策失控 (被诱导越权)"| ExecuteDanger["6. 危险指令: delete_record"]:::attacker
     
-    subgraph Defenses ["硬性防御三道哨卡']"]
+    subgraph Defenses ["硬性防御三道哨卡"]
         ExecuteDanger -->|"哨卡一: 隔离数据与指令"| ParseFilter["指令独立解析器"]:::safe
         ParseFilter -->|"哨卡二: 行为网关校验"| RiskChecker["Policy Gatekeeper"]:::safe
         RiskChecker -->|"哨卡三: 人在回路确认"| HITLGate["HITL 审批"]:::safe
@@ -251,7 +251,7 @@ python labs/month09/m9l9_guardrails/test_guardrails.py
 
 ### 2. "对 Agent 最小信任"是安全设计的核心心法
 
-整个 Agent 安全可以浓缩成一句话：**默认不信任 Agent 的危险决策，用硬边界把它框住。** 这不是不信任模型的能力，而是承认它**会犯错、会被诱导**（[幻觉 M7L9、注入](#)），所以**不能把不可逆的权力直接交给它**。具体落地：安全动作放手让它做（保留效率）、危险动作必须有独立的校验/审批/沙箱（不因"是 AI 决定的"就放行）。这和 [L3 不信任输入](../foundations/input-validation)、[M7L6 不信任模型输出](../llm-systems/structured-output-tools)、[M6L11 工业 AI 建议vs控制](../cloud-enterprise-industrial/industrial-edge-realtime) 是同一条贯穿全课的安全主线，在 Agent 上达到顶点——因为 Agent 是最"能干"也最"能闯祸"的 AI 形态。**越强大的自主性，越需要严格的边界。**
+整个 Agent 安全可以浓缩成一句话：**默认不信任 Agent 的危险决策，用硬边界把它框住。** 这不是不信任模型的能力，而是承认它**会犯错、会被诱导**（[幻觉 M7L9](../llm-systems/hallucination-guardrails)、注入），所以**不能把不可逆的权力直接交给它**。具体落地：安全动作放手让它做（保留效率）、危险动作必须有独立的校验/审批/沙箱（不因"是 AI 决定的"就放行）。这和 [L3 不信任输入](../foundations/input-validation)、[M7L6 不信任模型输出](../llm-systems/structured-output-tools)、[M6L11 工业 AI 建议vs控制](../cloud-enterprise-industrial/industrial-edge-realtime) 是同一条贯穿全课的安全主线，在 Agent 上达到顶点——因为 Agent 是最"能干"也最"能闯祸"的 AI 形态。**越强大的自主性，越需要严格的边界。**
 
 ### 3. 真实案例：prompt injection 劫持 Agent
 

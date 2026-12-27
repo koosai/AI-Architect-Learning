@@ -46,7 +46,7 @@ AI 成本的特殊性让它容易失控：
 ### 进阶：三大降本手段
 
 - **模型路由**：简单请求用[便宜小模型、复杂请求才用强模型（M7L5）](../llm-systems/llm-api-cost-latency)——别用大炮打蚊子。这往往是最大的降本杠杆。
-- **缓存**：相同/相似请求[缓存结果（M7L11 语义缓存）](../llm-systems/llm-api-cost-latency)、[相同前缀用 prompt 缓存（M7L7 KV cache）](../llm-systems/kv-cache-serving)——命中就省一次调用。
+- **缓存**：相同/相似请求[缓存结果（M7L11 语义缓存）](../llm-systems/llm-caching-resilience)、[相同前缀用 prompt 缓存（M7L7 KV cache）](../llm-systems/kv-cache-serving)——命中就省一次调用。
 - **精简 token**：[压缩 prompt、截断历史、只放必要 context（M8L4 分块、M7L8 上下文管理）](../llm-systems/context-memory)——直接减少每次的 token。
 - 其它：批处理、限制输出长度、能用[非 AI 方案就别用 AI（贯穿全书的克制）](./why-ai-platform)。
 
@@ -81,7 +81,7 @@ graph TD
     App1["应用 A: 客服"]:::app
     App2["应用 B: 分析"]:::app
     
-    subgraph MeteringPlatform ["平台计量网关']"]
+    subgraph MeteringPlatform ["平台计量网关"]
         App1 & App2 -->|"网关 API 调用"| Collector["1. 流量与 Token 收集器"]:::metering
         Collector -->|"实时上报"| Aggregator["2. 异步聚合器 (Kafka / Redis)"]:::metering
     end
@@ -343,5 +343,5 @@ python labs/month11/m11l9_cost/test_cost.py
 ## 延伸阅读
 
 - [FinOps Foundation](https://www.finops.org/)
-- [M7L5 API 成本与延迟](../llm-systems/llm-api-cost-latency) · [M7L11 缓存与降级](../llm-systems/llm-api-cost-latency)
+- [M7L5 API 成本与延迟](../llm-systems/llm-api-cost-latency) · [M7L11 缓存与降级](../llm-systems/llm-caching-resilience)
 - [下一课：可靠性与容量](./reliability-capacity)

@@ -43,13 +43,13 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ```mermaid
 graph TD
-    subgraph K8s_Control_Plane ["Kubernetes 控制平面']"]
+    subgraph K8s_Control_Plane ["Kubernetes 控制平面"]
         HPA["HPA 控制器 (HPA Controller)"]
         Metrics["指标服务器 (Metrics Server / Prometheus)"]
         Deploy["Deployment / ReplicaSet 控制器"]
     end
     
-    subgraph Data_Plane ["数据平面 (工作节点)']"]
+    subgraph Data_Plane ["数据平面 (工作节点)"]
         Pods["工作负载 Pod 副本 (Pods)"]
     end
 
@@ -308,7 +308,7 @@ python labs/month06/m6l4_hpa/test_hpa.py
         '采用金丝雀灰度发布（Canary Rollout）并结合基于 Prometheus 错误率的自动回滚策略。先将 5% 流量导流给新版本，监控到 Canary Pod 错误率超标后由发布控制器（如 Argo Rollouts）自动将流量全量回切，并销毁异常容器。这既限制了爆炸半径，又不需要蓝绿发布那样双倍的冗余资源。'
       ],
       answer: 2,
-      explain: '金丝雀发布 + 自动化指标回滚是渐进式交付的最佳实践。相比滚动更新，它能通过限制初始流量比例把受害面（爆炸半径）限制在 5% 以内；相比蓝绿发布，它不需要复制一整套 100% 副本的镜像资源，具有极佳的性价比与安全性。'
+      explain: '金丝雀发布先把少量请求送到新版本，再根据错误率等指标扩量或回滚。5% 是请求分流比例。若新版本错误修改共享数据，受影响用户可能远超 5%。'
     }
   ]}
 />

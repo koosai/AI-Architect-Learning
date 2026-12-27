@@ -41,7 +41,7 @@ import MindMap from '@site/src/components/MindMap';
 ## 1. 设计初衷：受限硬件与极致体验的博弈
 
 移动端操作系统（如 Android）与服务器操作系统（如 Linux）在核心目标上面临完全不同的硬约束：
-1.  **极度有限且敏感的 RAM 内存**：服务器可以拥有数百 GB 内存，而早期移动端仅有 512MB 到 2GB 内存。为了保证前台应用绝对不卡顿，系统必须拥有一套快速、分级的进程淘汰机制，在内存吃紧时，在微秒级时间内杀死优先级低的进程。
+1. **内存压力与交互体验**：系统需要在内存紧张时优先回收低优先级进程。检测到压力、选中目标、发送终止信号和真正释放内存是不同阶段，耗时随设备和负载而变。
 2.  **电池与能效比（Battery Life）**：每一次 CPU 的高负荷运转都在损耗电池。如果应用每次启动都重新动态解释执行所有 Java 字节码，会消耗大量电能。若将应用全量编译成机器码，又会面临应用安装时间极长（几十分钟）以及极度浪费有限闪存的问题。
 3.  **频繁跨进程调用（System API Heavy）**：Android 的应用架构是高度面向组件与微服务化的。一个简单的“点击拍照”操作，至少涉及 `App 进程` -> `ActivityManagerService (系统进程)` -> `CameraService (相机进程)` -> `MediaServer (多媒体进程)` 的多次跨进程数据传递。传统的 Linux IPC（如 Socket、管道）需要经历“两次内存拷贝”（用户态 A -> 内核态 -> 用户态 B），开销难以承受。
 
@@ -214,15 +214,15 @@ graph TD
     classDef kernel fill:#ffebee,stroke:#c62828,stroke-width:2px;
     classDef server fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px;
 
-    subgraph AppSender ["1. 发送端 App (Process A)']"]
+    subgraph AppSender ["1. 发送端 App (Process A)"]
         SenderData["发送端用户态数据 (User Space)"]:::client
     end
 
-    subgraph KernelSpaceBoundary ["2. 内核态控制层']"]
+    subgraph KernelSpaceBoundary ["2. 内核态控制层"]
         BinderKernelBuf["Binder 内核缓冲区<br/>(Ring 0 地址域)"]:::kernel
     end
 
-    subgraph AppReceiver ["3. 接收端 App (Process B)']"]
+    subgraph AppReceiver ["3. 接收端 App (Process B)"]
         ReceiverData["接收端用户态数据 (User Space)"]:::server
     end
 

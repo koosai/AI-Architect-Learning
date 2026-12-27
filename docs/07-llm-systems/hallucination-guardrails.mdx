@@ -148,7 +148,7 @@ sequenceDiagram
 def check_grounded(answer_claims, evidence):
     results = []
     for claim in answer_claims:
-        # 简化：声明里的关键词是否出现在证据中（真实系统用语义匹配/<GlossaryTerm term="NLI" definition="自然语言推理 (Natural Language Inference, NLI)：一种判断两个句子之间是蕴含、矛盾还是中性关系的语义计算任务。在 Grounding 校验中，常用于自动化验证大模型的回答是否确实被检索到的证据所蕴含。">NLI（自然语言推理）</GlossaryTerm>）
+        # 简化：声明里的关键词是否出现在证据中（真实系统用语义匹配/NLI（自然语言推理））
         supported = any(kw in evidence for kw in claim["keywords"])
         results.append({"claim": claim["text"], "grounded": supported})
     return results

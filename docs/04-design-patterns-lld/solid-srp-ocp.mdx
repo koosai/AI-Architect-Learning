@@ -136,7 +136,7 @@ flowchart TD
   source="Robert C. Martin, SOLID 原则 / Clean Architecture"
   href="https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html"
   insight="Robert Martin 把 SRP/OCP/LSP/ISP/DIP 五条原则系统化为 SOLID。它们都服务于一个目标：让软件在需求变化时，改动范围最小、最不易引入回归。其思想根源可追溯到 Parnas 的信息隐藏（L2）。"
-  application="SOLID 不是用来“打分”的教条，而是一组“闻坏味道”的嗅觉：一个类有多个改动理由（违反 SRP）、加功能要改核心（违反 OCP），就是重构信号。这能有效降低修改代码时破坏已有稳定逻辑的风险，防止 <GlossaryTerm term='Regression Test' definition='回归测试：重新运行已通过的测试，以确保最近的代码更改没有在现有功能中引入新的缺陷或 Bug。SRP 能将影响面局部化，极大缩短回归测试周期。'>回归测试 (Regression Test)</GlossaryTerm> 发现大面积崩溃。先有痛点，再用原则诊断。"
+  application="SOLID 不是用来“打分”的教条，而是一组“闻坏味道”的嗅觉：一个类有多个改动理由（违反 SRP）、加功能要改核心（违反 OCP），就是重构信号。这能有效降低修改代码时破坏已有稳定逻辑的风险，防止 回归测试 (Regression Test) 发现大面积崩溃。先有痛点，再用原则诊断。"
 />
 
 ## 三、跟我做一遍：拆掉上帝函数

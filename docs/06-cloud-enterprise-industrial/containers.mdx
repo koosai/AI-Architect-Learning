@@ -102,7 +102,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  subgraph ImageLayers ["只读分层镜像堆叠 (Image Layers - 类似 Git 提交链)']"]
+  subgraph ImageLayers ["只读分层镜像堆叠 (Image Layers - 类似 Git 提交链)"]
     direction BT
     Layer1["Layer 1: Base OS <br/>(alpine:3.18) <br/>(Fingerprint: sha256_aaa"]
     
@@ -117,7 +117,7 @@ flowchart TD
     Layer4 --> Layer3
   end
 
-  subgraph CachePolicy ["缓存失效向上传播法则 (Dockerfile Build Caching)']"]
+  subgraph CachePolicy ["缓存失效向上传播法则 (Dockerfile Build Caching)"]
     direction TB
     Trigger["业务代码修改并触发构建"] --> MatchBase{"1. Base OS 变更？"}
     MatchBase -->|"否: 命中缓存"| MatchDeps{"2. requirements.txt 变更？"}
@@ -138,9 +138,9 @@ flowchart TD
 
 <ResearchNote
   title="容器：把“环境”变成可版本化的产物"
-  source="Merkel (2014), Docker: Lightweight Linux Containers；Linux namespaces & cgroups；<GlossaryTerm term='OCI' definition='OCI (Open Container Initiative): 开放容器计划，是一个致力于建立容器格式和运行时的开放工业标准的 Linux 基金会项目，确保了不同容器引擎（如 Docker、containerd、Podman）之间的镜像和运行时规范的通用与互操作性。'>OCI</GlossaryTerm> 镜像规范"
+  source="Merkel (2014), Docker: Lightweight Linux Containers；Linux namespaces & cgroups；OCI 镜像规范"
   href="https://opencontainers.org/"
-  insight="容器并非新内核技术，而是把 Linux 早已存在的 namespaces（隔离视图）和 cgroups（限制资源）封装成易用的打包/分发体验。Docker 的关键创新是分层镜像 + 镜像仓库，让“构建一次、处处运行”和高效分发成为现实。<GlossaryTerm term='OCI' definition='OCI (Open Container Initiative): 开放容器计划，是一个致力于建立容器格式和运行时的开放工业标准的 Linux 基金会项目，确保了不同容器引擎（如 Docker、containerd、Podman）之间的镜像和运行时规范的通用与互操作性。'>OCI</GlossaryTerm> 把镜像和运行时标准化。"
+  insight="容器并非新内核技术，而是把 Linux 早已存在的 namespaces（隔离视图）和 cgroups（限制资源）封装成易用的打包/分发体验。Docker 的关键创新是分层镜像 + 镜像仓库，让“构建一次、处处运行”和高效分发成为现实。OCI 把镜像和运行时标准化。"
   application="把应用容器化是云原生的第一步：依赖随镜像走、环境一致、秒级启动、可版本回滚。设计 Dockerfile 时按“变化频率”排层（依赖在下、代码在上）以最大化缓存命中。容器要无状态（[L5](../foundations/state-and-storage)），状态外移。"
 />
 

@@ -165,12 +165,12 @@ graph TB
 
   Producer["Kafka Producer SDK"]:::client -->|"批量压缩消息"| SocketLayer["Broker Network Sockets (网络层)"]:::mem
   
-  subgraph KafkaBrokerInstance ["Kafka Broker 节点容器内部']"]
+  subgraph KafkaBrokerInstance ["Kafka Broker 节点容器内部"]
     SocketLayer <--->|"Acceptor/Processor 线程分发"| RequestHandler["Request Handler Threads (请求处理线程池)"]:::process
     
     RequestHandler -->|"1. 写数据至内核缓存"| PageCache["OS Page Cache (操作系统页缓存)"]:::mem
     
-    subgraph LogStorage ["分区分段存储管理器']"]
+    subgraph LogStorage ["分区分段存储管理器"]
       PageCache -->|"2. 异步顺序刷盘"| SegmentFiles[("Log Segment Files (.log)")]:::disk
       PageCache -->|"3. 写入稀疏索引"| IndexFiles[("Index Files (.index / .timeindex)")]:::disk
     end
@@ -226,14 +226,14 @@ graph TB
   classDef mem fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px;
   classDef app fill:#ffebee,stroke:#c62828,stroke-width:2px;
 
-  subgraph TraditionalPath ["传统网络数据发送 (4次拷贝/4次切换)']"]
+  subgraph TraditionalPath ["传统网络数据发送 (4次拷贝/4次切换)"]
     Disk_T[("磁盘")] -->|"1. DMA 拷贝"| PageCache_T["Page Cache (内核)"]:::mem
     PageCache_T -->|"2. CPU 拷贝"| JVM_T["JVM 内存 (用户态)"]:::app
     JVM_T -->|"3. CPU 拷贝"| Socket_T["Socket 缓冲区 (内核)"]:::mem
     Socket_T -->|"4. DMA 拷贝"| NIC_T["网卡发送区"]:::mem
   end
 
-  subgraph ZeroCopyPath ["零拷贝 sendfile() 网络数据发送 (2次拷贝/2次切换)']"]
+  subgraph ZeroCopyPath ["零拷贝 sendfile() 网络数据发送 (2次拷贝/2次切换)"]
     Disk_Z[("磁盘")] -->|"1. DMA 拷贝"| PageCache_Z["Page Cache (内核)"]:::mem
     PageCache_Z -->|"2. DMA 直接拷贝 (零 CPU 复制)"| NIC_Z["网卡发送区"]:::mem
   end
@@ -490,7 +490,7 @@ Kafka 在高吞吐、强时延一致性以及架构开销之间做出了以下�
     '步骤 5: 编写测试用例。演示在 Follower1 正常、Follower2 网速慢被剔除、以及追上进度后加回 ISR 的情况下，HW 是如何安全把控数据边界的。'
   ]}
   checks={[
-    '确认在 Follower 没有完全同步最新 Offset 前，HW（高水位）绝对不会超过 Follower 的最小 LEO',
+    '所有副本都在 ISR 中时，比较高水位与各副本的日志末端位置。再让落后副本退出 ISR，观察此时它的 LEO 为何不再限制高水位。',
     '验证当网速慢的 Follower 被踢出 ISR 集合后，HW 能够绕过它并继续向前推进，以确保写入可用性',
     '确认当控制台打印出“✅ Kafka ISR 副本可见性与 HW 逻辑自验证成功！”时，模拟器工作正常'
   ]}

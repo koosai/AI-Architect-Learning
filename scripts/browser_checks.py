@@ -113,8 +113,10 @@ def check_ui(browser, origin):
             text("停止运行").click()
             text("已手动停止。").wait_for()
             text("重置").first.click()
-        for i, answer in enumerate([1, 1, 2]):
-            page.locator('[class*="optionsList"] button').nth(answer).click()
+        for i, answer in enumerate(["联合编码查询与文档", "检查初检候选", "扩大候选 N"]):
+            options = page.locator('[class*="optionsList"] button')
+            assert [s[:3] for s in options.all_text_contents()] == ["A. ", "B. ", "C. ", "D. "]
+            options.filter(has_text=answer).click()
             text("提交答案").click()
             text("🎉 回答正确").wait_for()
             if i < 2:
@@ -145,6 +147,26 @@ def check_ui(browser, origin):
             assert text("继续学习 →").get_attribute("href") == next_url
         else:
             text("回顾课程 →").wait_for()
+    # Verify the concepts being graded, independent of the displayed letter.
+    for route, answers in [
+        ("consensus-coordination", ["多数派必有交集", "每个候选者独立随机"]),
+        ("replication", ["读己之写未得到保障", "读写集合至少有一个共同副本"]),
+        ("retry-backoff-timeout", ["最多产生 64 次数据库调用"]),
+    ]:
+        visit("core-components/" + route)
+        options = page.locator('[class*="optionsList"] button')
+        original = options.all_text_contents()
+        for i, answer in enumerate(answers):
+            if i:
+                text("下一题").click()
+            options.filter(has_text=answer).click()
+            text("提交答案").click()
+            text("🎉 回答正确").wait_for()
+        if len(answers) > 1:
+            text("上一题").click()
+            assert original == options.all_text_contents() and options.first.is_disabled()
+            text("🎉 回答正确").wait_for()
+
     visit("profile")
     text("+ 新增配置").click()
     page.locator('input[type="password"]').fill("local-test-only")

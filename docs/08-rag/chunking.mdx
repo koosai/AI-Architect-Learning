@@ -96,7 +96,7 @@ graph LR
     classDef normal fill:#eceff1,stroke:#607d8b,stroke-width:1px;
     classDef overlap fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
 
-    subgraph SlidingWindow ["滑动窗口切分机制 (Size: 100, Overlap: 30)']"]
+    subgraph SlidingWindow ["滑动窗口切分机制 (Size: 100, Overlap: 30)"]
         Block1["Chunk 1: 字符 0 ~ 100<br/>'我们公司对电子产品的退货政策是支持15天无理由退换。'"]:::normal
         Block1Overlap["重叠区: 70 ~ 100<br/>'支持15天无理由退换。'"]:::overlap
         Block1 --- Block1Overlap
@@ -309,7 +309,7 @@ RAG 翻车的一大隐形元凶在最上游：文档解析。PDF 里的表格被
         'D. 解决关系型数据库元数据读取慢的问题'
       ],
       answer: 1,
-      explain: '块重叠让相邻的分块共享一小部分内容。这样一来，若某个关键句子刚好落在前一块的尾部，重叠机制能保证它在下一块的开头被完整保留，从而消除了硬切分带来的信息孤岛效应。'
+      explain: '重叠能降低句子被截断的风险。第一块覆盖第 1 至 100 字，下一块覆盖第 91 至 190 字时，第 81 至 110 字组成的句子在两块中都不完整。可按句界切分或检索后补回父段落。'
     },
     {
       q: '当面临“检索精度”和“上下文背景完整度”的矛盾时，哪种工程架构是解决该矛盾的标准进阶设计？',

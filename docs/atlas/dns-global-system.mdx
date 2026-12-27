@@ -29,10 +29,10 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 应用层 UDP/TCP 53 端口与 DNS 协议数据包格式](../foundations/programming-systems-primer)、[Month 4 BGP Anycast 任播路由与 EDNS0 地理位置精准解析](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 全球分布式缓存 Consistency、TTL 灾难与 DNS 劫持防护 (DNSSEC/DoH)](../cloud-enterprise-industrial/capstone-cloud-native)。它是网络架构师与基础设施专家研究高可用分布式分布式命名服务与互联网安全基石的必读教案。
+本案例横跨 应用层 UDP/TCP 53 端口与 DNS 协议数据包格式、BGP Anycast 任播路由与 EDNS0 地理位置精准解析、全球分布式缓存 Consistency、TTL 灾难与 DNS 劫持防护 (DNSSEC/DoH)。它是网络架构师与基础设施专家研究高可用分布式分布式命名服务与互联网安全基石的必读教案。
 :::
 
-## 1. 设计初衷：如何支撑全球每秒数万亿次域名解析且 100% 绝对高可用？
+## 1. 设计初衷：如何通过分层解析、缓存和冗余提高 DNS 可用性？
 
 在互联网诞生早期（1980 年代初），全球所有联网计算机的名称到 IP 地址映射都记录在由 SRI-NIC 集中维护的单一文本文件 `HOSTS.TXT` 中。随着联网设备突破万台，这一集中式文件爆发了物理灾难：
 1. **集中式 HOSTS.TXT 的更新与带宽爆仓**：每天有数万台机器尝试通过 FTP 下载最新的 `HOSTS.TXT`，网络带宽瞬间瘫痪；名称碰撞（Name Collisions）频发。
@@ -49,12 +49,12 @@ DNS 架构师 Paul Mockapetris 等人提出了革命性的解决方案：**基�
 graph TD
   ClientDevice["终端设备 (Stub Resolver / Browser)"] -->|"1. 查询 A 记录 example.com"| LocalDNS["Local DNS / Recursive Resolver (8.8.8.8)"]
   
-  subgraph CacheLayer ["Local DNS 多级 TTL 缓存层']"]
+  subgraph CacheLayer ["Local DNS 多级 TTL 缓存层"]
     LocalDNS -->|"2. 检查本地 RAM 缓存"| CacheHit{"TTL 未过期?"}
     CacheHit -->|"3. 命中 99% 场景: 0.1ms 极速返回 A 记录"| ClientDevice
   end
 
-  subgraph HierarchicalLookupPlane ["DNS 层级递归迭代查询平面']"]
+  subgraph HierarchicalLookupPlane ["DNS 层级递归迭代查询平面"]
     CacheHit -->|"4. 未命中: 查询 Root (.)"| RootDNS["Root Name Server (A~M Anycast 1500+ 镜像)"]
     RootDNS -->|"5. 返回 .com NS 指针"| LocalDNS
     LocalDNS -->|"6. 查询 TLD (.com)"| TLDDNS[".com TLD Name Server"]

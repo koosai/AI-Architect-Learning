@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 操作系统时钟中断与线程模型](../foundations/programming-systems-primer)、[Month 4 低阶设计 (LLD) 与内存分配器](../foundations/programming-systems-primer)、[Month 6 实时调度与嵌入式高可靠设计](../cloud-enterprise-industrial/capstone-cloud-native)。它将指导架构师如何抛弃现代多级内存管理单元（MMU）的虚拟内存温床，在最质朴的物理内存与裸片硬件上实现微秒级的高精度时间调度。
+本案例横跨 [Month 1 操作系统时钟中断与线程模型](../foundations/programming-systems-primer)、低阶设计 (LLD) 与内存分配器（[相关基础课](../system-design-bridge/lld-classes)）、[Month 6 实时调度与嵌入式高可靠设计](../cloud-enterprise-industrial/capstone-cloud-native)。它将指导架构师如何抛弃现代多级内存管理单元（MMU）的虚拟内存温床，在最质朴的物理内存与裸片硬件上实现微秒级的高精度时间调度。
 :::
 
 ## 1. 设计初衷：资源荒漠中的“微秒级死线保障”
@@ -108,14 +108,14 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph MCUMemory ["单片物理内存 (RAM + Flash - 无虚拟映射)']"]
-    subgraph UserTasks ["应用层任务 (Tasks)']"]
+  subgraph MCUMemory ["单片物理内存 (RAM + Flash - 无虚拟映射)"]
+    subgraph UserTasks ["应用层任务 (Tasks)"]
       TaskA["高优先级刹车任务 (Task A)"]
       TaskB["低优先级数据上报任务 (Task B)"]
       IdleTask["空闲休眠任务 (Idle Task)"]
     end
 
-    subgraph FreeRTOSCore ["FreeRTOS 核心组件']"]
+    subgraph FreeRTOSCore ["FreeRTOS 核心组件"]
       ReadyLists["优先级就绪列表数组 (Ready Lists Array)"]
       TickManager["时间片与滴答管理器 (SysTick)"]
       MutexControl["互斥同步组件 (Priority Inheritance)"]
@@ -123,7 +123,7 @@ graph TB
     end
   end
 
-  subgraph MCUHardware ["MCU 物理硬件 (Bare Metal)']"]
+  subgraph MCUHardware ["MCU 物理硬件 (Bare Metal)"]
     SysTickRegister["滴答时钟计时器 (SysTick Timer)"]
     PendSV_Reg["悬起系统中断 (PendSV)"]
     PhysicalRAM["物理 SRAM 芯片"]

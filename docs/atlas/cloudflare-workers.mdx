@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 进程隔离与 V8 引擎运行时](../foundations/programming-systems-primer)、[Month 4 低阶设计与 V8 沙箱隔离边界](../foundations/programming-systems-primer)、[Month 6 超大流量边缘分发与全球 Anycast 路由](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解下一代超低延迟、超高计算密度的 Serverless 边缘应用开发必须吃透的核心案例。
+本案例横跨 [Month 1 进程隔离与 V8 引擎运行时](../foundations/programming-systems-primer)、低阶设计与 V8 沙箱隔离边界、[Month 6 超大流量边缘分发与全球 Anycast 路由](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解下一代超低延迟、超高计算密度的 Serverless 边缘应用开发必须吃透的核心案例。
 :::
 
 ## 1. 设计初衷：如何消灭 Serverless 虚拟机的“冷启动税”？
@@ -161,7 +161,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph Traditional ["传统 MicroVM (Firecracker) 多租户架构']"]
+  subgraph Traditional ["传统 MicroVM (Firecracker) 多租户架构"]
     VM1["VM 1 <br> (Linux内核 + 运行时"]
     VM2["VM 2 <br> (Linux内核 + 运行时"]
     HypervisorHost["Host OS (Dom0 管理器)"]
@@ -174,7 +174,7 @@ graph TB
     style HypervisorHost fill:#ffcdd2,stroke:#c62828
   end
 
-  subgraph V8Isolates ["Cloudflare Workers (V8 Isolate) 架构']"]
+  subgraph V8Isolates ["Cloudflare Workers (V8 Isolate) 架构"]
     V8HostProcess["单进程 Workers Host"]
     Isolate1["V8 Isolate 1 (租户 A)<br>(独立堆 3MB"]
     Isolate2["V8 Isolate 2 (租户 B)<br>(独立堆 3MB"]

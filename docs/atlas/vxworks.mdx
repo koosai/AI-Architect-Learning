@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 操作系统调度与硬件看门狗](../foundations/programming-systems-primer)、[Month 4 低阶设计 (LLD) 与互斥同步锁](../foundations/programming-systems-primer)、[Month 6 高可靠与航空级容错设计](../cloud-enterprise-industrial/capstone-cloud-native)。它向系统架构师展示了并发控制在没有人工干预的外星极端环境下，一个细微的信号量参数失误是如何被物理放大，并最终通过远程注入无线补丁实现起死回生的工程奇迹。
+本案例横跨 [Month 1 操作系统调度与硬件看门狗](../foundations/programming-systems-primer)、低阶设计 (LLD) 与互斥同步锁（[相关基础课](../foundations/concurrency-basics)）、[Month 6 高可靠与航空级容错设计](../cloud-enterprise-industrial/capstone-cloud-native)。它向系统架构师展示了并发控制在没有人工干预的外星极端环境下，一个细微的信号量参数失误是如何被物理放大，并最终通过远程注入无线补丁实现起死回生的工程奇迹。
 :::
 
 ## 1. 设计初衷：如何保障外星飞船的“绝对确定性”？
@@ -110,21 +110,21 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph UserModeSpace ["VxWorks 任务运行平面 (无 MMU 物理地址直寻)']"]
-    subgraph SpaceTasks ["火星探测核心任务']"]
+  subgraph UserModeSpace ["VxWorks 任务运行平面 (无 MMU 物理地址直寻)"]
+    subgraph SpaceTasks ["火星探测核心任务"]
       TaskHigh["高优先级: 信息总线任务 (Info Bus)"]
       TaskMed["中优先级: 无线通信任务 (Comm)"]
       TaskLow["低优先级: 气象数据任务 (ASI/MET)"]
     end
     
-    subgraph WindOS ["Wind 内核服务']"]
+    subgraph WindOS ["Wind 内核服务"]
       Scheduler["硬实时抢占调度器"]
       MutexMgr["信号量管理器 (Semaphore Manager)"]
       WatchdogFeeder["看门狗喂狗任务"]
     end
   end
 
-  subgraph Hardware ["火星车物理芯片 (RAD6000 处理器)']"]
+  subgraph Hardware ["火星车物理芯片 (RAD6000 处理器)"]
     SharedRAM["物理共享 SRAM (128MB)"]
     WatchdogChip["看门狗物理芯片 (WDT)"]
   end

@@ -85,17 +85,17 @@ graph TD
 
 ```mermaid
 graph TD
-    subgraph Logical ["逻辑 Token 序列 (以 Block 为单位)']"]
+    subgraph Logical ["逻辑 Token 序列 (以 Block 为单位)"]
         LBlock0["Logical Block 0: (Token 0-3"]
         LBlock1["Logical Block 1: (Token 4-7"]
     end
     
-    subgraph Table ["vLLM Block Table (块表映射)']"]
+    subgraph Table ["vLLM Block Table (块表映射)"]
         Map0["LBlock 0 --> Physical Frame 7"]
         Map1["LBlock 1 --> Physical Frame 12"]
     end
     
-    subgraph Physical ["GPU 物理显存 (Paged Frames)']"]
+    subgraph Physical ["GPU 物理显存 (Paged Frames)"]
         Frame7["Physical Frame 7 (存放 Token 0-3 的 KV)"]
         Frame12["Physical Frame 12 (存放 Token 4-7 的 KV)"]
         FrameEmpty["Physical Frame 9 (空闲，按需动态分配)"]
@@ -289,7 +289,7 @@ LLM 推理的 GPU 成本极高，推理效率直接决定 AI 产品能不能赚�
         '解决了 CPU 内存到 GPU 显存之间 PCIe 数据传输带宽严重不足的问题。'
       ],
       answer: 1,
-      explain: 'PagedAttention 通过虚拟内存的思想，动态分配非连续的物理页面，彻底根治了静态预分配导致高达 60%-80% 显存空置碎片的顽疾，极大拉高了推理服务的并发上限。'
+      explain: 'PagedAttention 按需分配 KV 缓存块，减少按最大序列长度预留的显存。最后一块仍可能没有填满，实际收益与块大小和序列长度分布有关。'
     },
     {
       q: '为了能最大化利用云服务商或自托管 vLLM 引擎的“前缀缓存 (Prefix Caching)”优化，架构师应该如何设计 Prompt 模板？',

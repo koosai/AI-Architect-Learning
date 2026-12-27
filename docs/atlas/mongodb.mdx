@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 5 分布式事务与 NoSQL 存储设计](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 数据库存储引擎演进 (MMAP 到 MVCC)](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解文档型数据库如何在业务灵活变更与物理高并发存储、分片集群路由之间取得平衡的必读教材。
+本案例横跨 分布式事务与 NoSQL 存储设计（[相关基础课](../data-cache-queue/transactions-isolation)）、数据库存储引擎演进 (MMAP 到 MVCC)（[相关基础课](../data-cache-queue/storage-engines)）。它是系统架构师理解文档型数据库如何在业务灵活变更与物理高并发存储、分片集群路由之间取得平衡的必读教材。
 :::
 
 ## 1. 设计初衷：如何兼顾 Schema 弹性与高并发读写？
@@ -65,8 +65,8 @@ graph TD
   goals={[
     'BSON 灵活文档模型：支持对象嵌入与数组关联，消除繁琐的多表 JOIN 损耗。',
     'WiredTiger 引擎升级：实现文档级细粒度并发控制、多版本并发 (MVCC) 及高效块压缩。',
-    'Replica Set 高可用：通过基于 Raft 变种的选主协议与 <GlossaryTerm term="Oplog (操作日志)" definition="Oplog (Operation Log)：MongoDB 副本集中记录所有写操作的上限集合 (Capped Collection)。Primary 节点上的写操作均顺序写入 Oplog，Secondary 节点通过 tailing Oplog 异步拉取并回放数据，保证副本间最终一致。">Oplog</GlossaryTerm> 复制，实现秒级故障转移。',
-    'Sharding 自动均衡：基于 <GlossaryTerm term="分片键 (Shard Key)" definition="分片键 (Shard Key)：MongoDB 中决定集合内文档在分布式集群中如何分布的字段。可以通过范围 (Range-based) 或哈希 (Hashed) 将文档打散存储在不同的 Shard 上。">分片键</GlossaryTerm> 将集合数据切分为 Chunk，后台平衡器 (Balancer) 自动迁移 Chunk 实现集群负载均衡。'
+    'Replica Set 高可用：通过基于 Raft 变种的选主协议与 Oplog 复制，实现秒级故障转移。',
+    'Sharding 自动均衡：基于 分片键 将集合数据切分为 Chunk，后台平衡器 (Balancer) 自动迁移 Chunk 实现集群负载均衡。'
   ]}
   constraints={[
     '文档 16MB 物理大小限制：单个 BSON 文档最大不得超过 16MB，极端深层嵌套或无限增长的数组必须改用范式化引用结构。',
@@ -121,19 +121,19 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph RoutingLayer ["路由与控制平面']"]
+  subgraph RoutingLayer ["路由与控制平面"]
     MongosRouter["mongos 路由进程"]
     ConfigServerReplica["Config Server 副本集 (保存集合路由表)"]
   end
 
-  subgraph ShardCluster ["分布式存储集群 (Sharded Cluster)']"]
-    subgraph Shard1 ["Shard 1 副本集']"]
+  subgraph ShardCluster ["分布式存储集群 (Sharded Cluster)"]
+    subgraph Shard1 ["Shard 1 副本集"]
       Primary1["Primary 节点 (WiredTiger)"]
       Secondary1["Secondary 节点"]
       Primary1 -->|"Oplog 复制"| Secondary1
     end
 
-    subgraph Shard2 ["Shard 2 副本集']"]
+    subgraph Shard2 ["Shard 2 副本集"]
       Primary2["Primary 节点 (WiredTiger)"]
       Secondary2["Secondary 节点"]
       Primary2 -->|"Oplog 复制"| Secondary2

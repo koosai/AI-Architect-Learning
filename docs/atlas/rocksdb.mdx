@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 高吞吐顺序 IO 与 LSM-Tree 结构](../foundations/programming-systems-primer)、[Month 8 现代数据库存储引擎底座 (B+ 树 vs LSM 树)](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解分布式 SQL 与 KV 数据库底层物理存储引擎如何解决写放大（Write Amplification）与读放大（Read Amplification）折中的核心教科书。
+本案例横跨 [Month 1 高吞吐顺序 IO 与 LSM-Tree 结构](../foundations/programming-systems-primer)、现代数据库存储引擎底座 (B+ 树 vs LSM 树)（[相关基础课](../data-cache-queue/storage-engines)）。它是系统架构师理解分布式 SQL 与 KV 数据库底层物理存储引擎如何解决写放大（Write Amplification）与读放大（Read Amplification）折中的核心教科书。
 :::
 
 ## 1. 设计初衷：如何为闪存 SSD 打造极速写入存储底座？
@@ -54,7 +54,7 @@ graph TD
   Memtable -->|"3. 达到阈值 (如 64MB) 冻结"| ImmutableMemtable["Immutable Memtable (只读)"]
   ImmutableMemtable -->|"4. Flush 异步刷盘"| L0["Level 0 SSTable (允许 Range 重叠)"]
   
-  subgraph DiskSSTables ["磁盘分层 SSTable 库 (Leveled Compaction)']"]
+  subgraph DiskSSTables ["磁盘分层 SSTable 库 (Leveled Compaction)"]
     L0 -->|"5. Compaction 归并"| L1["Level 1 SSTables (数据无重叠)"]
     L1 -->|"6. 选出重叠文件与下层归并"| L2["Level 2 SSTables (容量大 10 倍)"]
     L2 -->|"7. 逐层归并下沉"| L3["Level 3 ~ L6 SSTables"]
@@ -120,23 +120,23 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientProcess ["宿主进程 (如 TiKV Node)']"]
-    subgraph MemoryEngine ["RocksDB 内存组件']"]
+  subgraph ClientProcess ["宿主进程 (如 TiKV Node)"]
+    subgraph MemoryEngine ["RocksDB 内存组件"]
       ActiveMem["Active Memtable (Concurrent SkipList)"]
       ImmutMem["Immutable Memtables Queue"]
       BlockCacheMemory["Block Cache (LRU 内存解压页)"]
     end
 
-    subgraph ThreadPools ["后台并发线程池']"]
+    subgraph ThreadPools ["后台并发线程池"]
       FlushThreads["Flush 刷盘后台线程池"]
       CompactionThreads["Compaction 压实后台线程池"]
     end
   end
 
-  subgraph StorageDisk ["磁盘文件系统 (SSD)']"]
+  subgraph StorageDisk ["磁盘文件系统 (SSD)"]
     WalFile["WAL 日志文件 (.log)"]
     
-    subgraph SSTLevels ["SSTable 物理分层文件库']"]
+    subgraph SSTLevels ["SSTable 物理分层文件库"]
       Level0_Files["Level 0 (.sst) (范围交错"]
       Level1_Files["Level 1 (.sst) (按 Key 排序无交错"]
       Level2_Files["Level 2 (.sst) (容量扩大 10 倍"]
@@ -195,12 +195,12 @@ graph TB
 
 ```mermaid
 graph TD
-  subgraph Level0 ["Level 0 (Key 范围存在重叠)']"]
+  subgraph Level0 ["Level 0 (Key 范围存在重叠)"]
     L0_F1["SST 1: (Key 10 ~ 100"]
     L0_F2["SST 2: (Key 50 ~ 150"]
   end
 
-  subgraph Level1 ["Level 1 (数据严格排序，无 Key 重叠)']"]
+  subgraph Level1 ["Level 1 (数据严格排序，无 Key 重叠)"]
     L1_F1["SST A: (Key 0 ~ 80"]
     L1_F2["SST B: (Key 81 ~ 200"]
   end

@@ -174,14 +174,14 @@ graph TB
     UserConn["REST HTTPS Request"] <---> FrontRouter["Request Router Gateway"]:::control
     FrontRouter <--->|"1. 缓存在本地的 Key-to-Node 目录表"| DirectoryCache["Local Directory Cache"]:::control
 
-    subgraph PartitionReplicaGroup ["Storage Partition 复制组 (跨 AZ)']"]
+    subgraph PartitionReplicaGroup ["Storage Partition 复制组 (跨 AZ)"]
         FrontRouter -->|"2. 写请求直接分发至 Leader"| Leader["Paxos Leader Node (AZ-1)"]:::replica
         
         Leader <--->|"3. Multi-Paxos 日志共识同步"| Follower1["Paxos Follower Node 1 (AZ-2)"]:::replica
         Leader <--->|"3. Multi-Paxos 日志共识同步"| Follower2["Paxos Follower Node 2 (AZ-3)"]:::replica
     end
 
-    subgraph StorageNodeInternal ["单机物理存储引擎 (以 Leader 为例)']"]
+    subgraph StorageNodeInternal ["单机物理存储引擎 (以 Leader 为例)"]
         Leader -->|"4. 追加入 TxLog 事务日志"| SSDLog["WAL / 顺序事务日志 (SSD)"]:::replica
         Leader -->|"5. 写入本地 K-V 存储树"| StorageEngine["RocksDB-like Storage Engine"]:::replica
         StorageEngine -->|"6. 生成变更事件"| Stream["DynamoDB Stream Queue"]:::replica
@@ -446,7 +446,7 @@ DynamoDB 在一致性、吞吐量和资源调度上进行过多项关键性的�
     {
       name: '托管 Multi-Paxos Leader 强一致读 (Strong Read)',
       scores: [5, 5, 4, 5, 2],
-      note: '所有的 GET 请求必须被路由到 Paxos Leader 上以保证 100% 的 Read-After-Write 强一致。获得了与传统 RDBMS 相同的一致性体验。但缺点是 Leader 节点的负载压力增加，且需要消耗双倍的 RCU 购买成本。',
+      note: '对支持的表或本地二级索引可显式设置 ConsistentRead=true。默认读取为最终一致，全球二级索引不支持强一致读。同样大小的普通读取，强一致读所需容量是最终一致读的两倍。',
       whenToUse: '金融订单支付状态查询、库存变动确认、以及对数据准确度有刚性约束的核心交易数据库。'
     },
     {
@@ -645,7 +645,7 @@ for k, _ in test_data:
         'D. 分裂会强制导致当前 Bucket 在 Paxos 选主期间下线 24 小时'
       ],
       answer: 2,
-      explain: '这是 DynamoDB 支撑 PB 级无限扩展的根本依据。通过将一个物理分区一分为二，数据量和 QPS 负载同时被减半，且数据搬迁由后台线程默默执行。Router 遇分裂自动进行重试，从而对应用层达成了完全的无缝隔离。'
+      explain: '拆分分区有助于分散存储和访问负载，但数据量和请求量未必均分。例如某个键承载 90% 查询，拆分后该键所在的分区仍需承受至少 90% 的查询。'
     }
   ]}
 />

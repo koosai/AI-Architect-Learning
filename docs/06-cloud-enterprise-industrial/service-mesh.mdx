@@ -71,7 +71,7 @@ sequenceDiagram
 
 ```mermaid
 graph TD
-    subgraph Control_Plane ["控制面 (Control Plane - Istiod)']"]
+    subgraph Control_Plane ["控制面 (Control Plane - Istiod)"]
         CP_Config["策略/配置规则 (YAML)"]
         CP_CA["CA 证书管理 (证书轮换)"]
         CP_Config -->|"分发路由与安全配置 (xDS API)"| SidecarA
@@ -80,13 +80,13 @@ graph TD
         CP_CA -->|"分发 mTLS 证书密钥"| SidecarB
     end
 
-    subgraph Data_Plane ["数据面 (Data Plane - 东西向流量治理)']"]
-        subgraph Pod_A ["Pod A (服务 A)']"]
+    subgraph Data_Plane ["数据面 (Data Plane - 东西向流量治理)"]
+        subgraph Pod_A ["Pod A (服务 A)"]
             AppA["业务容器 A<br>(Application A)"]
             SidecarA["边车代理 A<br>(Envoy Sidecar)"]
         end
         
-        subgraph Pod_B ["Pod B (服务 B)']"]
+        subgraph Pod_B ["Pod B (服务 B)"]
             AppB["业务容器 B<br>(Application B)"]
             SidecarB["边车代理 B<br>(Envoy Sidecar)"]
         end
@@ -274,7 +274,7 @@ flowchart TD
 ## 常见误解
 
 - **"既然我们已经上网格治理东西向流量，那么微服务架构中就不再需要部署边缘 API 网关了，二者能力重合且服务网格能全包"**：这是对通信边界划分的严重混淆。API 网关与服务网格处于不同的控制平面，分工明确：**API 网关负责“南北向流量”**（客户端到集群的入口），主要处理外部协议适配、流量计费、单端限流、OAuth2 外部安全认证、SSL/TLS 卸载以及防 DDoC 恶意攻击；而**服务网格则接管“东西向流量”**（集群内部服务到服务的互调），侧重于内部零信任双向认证（mTLS）、灰度放量路由、分布式链路追踪关联。网关无法细粒度穿透到内部每个 Pod，网格也不适合直接暴露到公网处理外网连接。
-- **"上了服务网格，依靠 Envoy 的高性能反向代理，我们系统的网络性能和并发处理速度会得到整体提升"**：恰恰相反。服务网格是用**性能与资源成本去换取业务研发效率与多语言一致的治理能力**。网络流量从原先的“App A ──(网络)──> App B”变成了“App A ──> Sidecar A ──(网络/mTLS)──> Sidecar B ──> App B”。每次请求都多出了两次完整的用户态与内核态套接字拷贝，以及数据包的序列化与反序列化，必然会给每次调用增加 1ms 到数毫秒的**每跳附加延迟**，并且每个 Pod 中运行的 Envoy 容器都会消耗 50MB - 1GB 不等的 CPU 和内存。小规模集群上网格会导致得不偿失的性能倒退。
+- **“引入服务网格没有开销”**：Sidecar 模式会增加代理转发和协议处理。用相同流量分别测量启用前后的 p50、p99，并分别记录 CPU 用量（millicores）和内存占用（MiB）。开销取决于传输协议、加密和请求大小。
 - **"Sidecar 边车代理之所以能够自动完成重试、熔断和 RED 指标收集，是因为它在 K8s 中可以直接读取并监控业务应用容器的代码内存状态"**：这是对容器网络边界的根本性认知偏差。Sidecar 代理在逻辑上是**与业务完全隔离的独立用户态进程**，它绝不可能也没有权限去读取业务进程的内存空间。它是通过修改 Pod 所在 Network Namespace 中的 Linux 内核 **iptables 规则**，强行把进出业务容器网络接口的 TCP/UDP 网络套接字流量“劫持”重定向给 Sidecar 监听的端口。它治理由且仅由网络数据包的内容（L4 字节流或 L7 HTTP 协议内容）决定，对业务内部的代码执行状态完全透明。
 
 ## 常见误解自测

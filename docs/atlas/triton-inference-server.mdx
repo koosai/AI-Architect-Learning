@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 3 高吞吐 AI 推理服务网关与动态批处理](../foundations/programming-systems-primer)、[Month 6 CUDA Shared Memory 零拷贝进程间通信](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 多模型流水线 DAG 编排与 GPU 算力复用](../cloud-enterprise-industrial/capstone-cloud-native)。它是 AI 基础设施架构师研究如何将企业级深度学习模型高效服务化部署的工业级标杆案例。
+本案例横跨 高吞吐 AI 推理服务网关与动态批处理、[Month 6 CUDA Shared Memory 零拷贝进程间通信](../cloud-enterprise-industrial/capstone-cloud-native)、多模型流水线 DAG 编排与 GPU 算力复用。它是 AI 基础设施架构师研究如何将企业级深度学习模型高效服务化部署的工业级标杆案例。
 :::
 
 ## 1. 设计初衷：如何统一异构 AI 框架并最大化 GPU 动态推理吞吐？
@@ -157,7 +157,7 @@ graph TB
 
 ### 4a. 传统单 Request 直接推理 vs Triton 动态批处理 (Dynamic Batching) 对比
 
-传统方式单个请求打入 GPU 导致 CUDA Core 大量闲置；而 Triton 动态批处理在 5ms 窗口内将多个单请求自动合成为大 Batch，物理上拉满了 GPU 算力：
+动态批处理将等待中的兼容请求合并执行，提高设备利用率。若请求稀疏，达到等待上限时可能只能发出小批次。下面比较两种调度方式。
 
 ```mermaid
 graph TB

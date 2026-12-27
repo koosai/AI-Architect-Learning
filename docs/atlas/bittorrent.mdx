@@ -44,7 +44,7 @@ import ResearchNote from '@site/src/components/ResearchNote';
     '无限可扩展性：下载节点数量增加时，全网可用上传带宽同步线性增加',
     '防范搭便车（Free-riding）：通过博弈论机制惩罚『只下载不上传』的利己节点',
     '数据完整性：防范恶意节点投毒（篡改文件损坏数据）',
-    '无单点依赖：即便 Tracker 调度服务器彻底宕机，依靠 DHT 依然能完成 P2P 寻址'
+    'Tracker 不可用时，允许使用 DHT 且能联系已知节点的客户端仍可寻找对等端。实际下载还需要可达的内容持有者。'
   ]}
   constraints={[
     '节点动态上下线（Churn）极度频繁，连接不可靠',

@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 客户端智能预加载与缓存策略](../foundations/programming-systems-primer)、[Month 5 边缘 CDN 节点预测性分发](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 推荐系统流量池递进与短视频完播率建模](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何打造极致沉浸感“零等待”UI 体验与去中心化爆款推荐系统的权威案例。
+本案例横跨 客户端智能预加载与缓存策略（[相关基础课](../data-cache-queue/cache-patterns)）、边缘 CDN 节点预测性分发（[相关基础课](../core-components/reverse-proxy-cdn)）、推荐系统流量池递进与短视频完播率建模。它是系统架构师研究如何打造极致沉浸感“零等待”UI 体验与去中心化爆款推荐系统的权威案例。
 :::
 
 ## 1. 设计初衷：如何实现无感无限滑动与公平去中心化爆款分发？
@@ -48,7 +48,7 @@ TikTok 的核心设计用意在于：**采用客户端首 2 秒智能预加载�
 graph TD
   UploadClient["创作者上传 15s 竖屏短视频"] -->|"1. 极速转码 (ByteVC1)"| ByteTranscode["ByteVC1 高效转码引擎"]
   
-  subgraph TrafficPoolEngine ["流量池层级递进分发引擎']"]
+  subgraph TrafficPoolEngine ["流量池层级递进分发引擎"]
     ByteTranscode -->|"2. 放入 200 人初始池"| Pool1["种子流量池 (200 - 500 真实用户)"]
     Pool1 -->|"3. 监控完播率 & 复播率 & 分享"| MetricsCheck{"完播率 > 60% 且点赞率高?"}
     
@@ -60,7 +60,7 @@ graph TD
   
   Pool2 & Pool3 -->|"5. 触发 CDN 边缘预热"| ByteCDNEgde["ByteCDN PoP 边缘节点"]
 
-  subgraph ClientPreloader ["客户端智能预加载 (Smart Preloading)']"]
+  subgraph ClientPreloader ["客户端智能预加载 (Smart Preloading)"]
     ByteCDNEgde <--->|"6. 静默预加载后 2 个视频的前 2s"| LocalMemoryBuffer["客户端 RAM 内存 Buffer (500KB/视频)"]
     LocalMemoryBuffer -->|"7. 下滑瞬间 0ms 秒开"| ScreenRender["用户手机屏幕渲染 (Zero Latency)"]
   end

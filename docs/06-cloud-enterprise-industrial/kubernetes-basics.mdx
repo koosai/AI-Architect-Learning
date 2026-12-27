@@ -101,7 +101,7 @@ flowchart TD
 flowchart TD
   Client["👤 客户端 (Client)"] -->|"1. 访问稳定虚拟 IP / DNS 域名"| Service["🔌 Service <br/>(Stable Entrance: ClusterIP/NodePort)"]
   
-  subgraph DeploymentController ["Deployment 控制器声明 (Replicas=3)']"]
+  subgraph DeploymentController ["Deployment 控制器声明 (Replicas=3)"]
     Deployment["⚙️ Deployment <br/>(配置模板, 滚动更新)"] -->|"控制"| RS["⚙️ ReplicaSet <br/>(副本控制器)"]
   end
 

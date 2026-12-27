@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 操作系统设计哲学与虚拟内存](../foundations/programming-systems-primer)、[Month 4 低阶设计 (LLD) 与微内核模式](../foundations/programming-systems-primer)、[Month 6 云原生虚拟化与容器隔离](../cloud-enterprise-industrial/capstone-cloud-native)。它帮助架构师深刻理解在大型基础软件工程中，如何通过引入分层抽象（HAL）与多环境适配面，在几十年漫长周期内维持软件向前演进与兼容的强大生命力。
+本案例横跨 [Month 1 操作系统设计哲学与虚拟内存](../foundations/programming-systems-primer)、低阶设计 (LLD) 与微内核模式（[相关基础课](../system-design-bridge/lld-classes)）、[Month 6 云原生虚拟化与容器隔离](../cloud-enterprise-industrial/capstone-cloud-native)。它帮助架构师深刻理解在大型基础软件工程中，如何通过引入分层抽象（HAL）与多环境适配面，在几十年漫长周期内维持软件向前演进与兼容的强大生命力。
 :::
 
 ## 1. 设计初衷：如何兼顾“微内核隔离”与“宏内核速度”？
@@ -108,28 +108,28 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph UserMode ["用户空间 (User Mode - Ring 3)']"]
-    subgraph Win32Subsystem ["Win32 兼容子系统']"]
+  subgraph UserMode ["用户空间 (User Mode - Ring 3)"]
+    subgraph Win32Subsystem ["Win32 兼容子系统"]
       Win32App["Win32 应用程序 (exe)"]
       Kernel32["kernel32.dll / user32.dll"]
       Csrss["子系统控制进程 (csrss.exe)"]
     end
     
-    subgraph SystemServices ["核心系统服务']"]
+    subgraph SystemServices ["核心系统服务"]
       Lsass["本地安全认证 (lsass.exe)"]
       Ntdll["底层系统调用封装 (ntdll.dll)"]
     end
     
-    subgraph WSL2Subsystem ["WSL 2 运行平面']"]
+    subgraph WSL2Subsystem ["WSL 2 运行平面"]
       LinuxApp["Linux 应用程序 (ELF)"]
       Vmlxe["轻量虚拟化宿主 (VMWP.exe)"]
     end
   end
 
-  subgraph KernelMode ["内核空间 (Kernel Mode - Ring 0)']"]
+  subgraph KernelMode ["内核空间 (Kernel Mode - Ring 0)"]
     SyscallDispatcher["系统服务调度器 (System Service Dispatcher)"]
     
-    subgraph NTExecutive ["NT 执行体 (Executive Services)']"]
+    subgraph NTExecutive ["NT 执行体 (Executive Services)"]
       ObjectMgr["对象管理器"]
       ProcessMgr["进程/线程管理器"]
       VMM["虚拟内存管理器 (Virtual Memory Mgr)"]
@@ -139,7 +139,7 @@ graph TB
     Microkernel["微核心 (Microkernel Scheduling)"]
     HalDll["硬件抽象层 (hal.dll)"]
     
-    subgraph HyperV ["轻量虚拟化层']"]
+    subgraph HyperV ["轻量虚拟化层"]
       LinuxKernel["真实 Linux 内核 (WSL 2)"]
     end
   end
@@ -218,12 +218,12 @@ graph TD
 
 ```mermaid
 graph TB
-  subgraph WSL1 ["WSL 1: 系统调用翻译模式 (Translation)']"]
+  subgraph WSL1 ["WSL 1: 系统调用翻译模式 (Translation)"]
     LinuxApp1["Linux ELF 应用"] -->|"发出 Linux Syscall (如 fork)"| LxCore["lxcore.sys / lxss.sys 内核驱动"]
     LxCore -->|"翻译为 NT API"| WinKernel1["Windows 内核执行体"]
   end
 
-  subgraph WSL2 ["WSL 2: 真实 Linux 内核 + Hyper-V 微虚拟机 (VM)']"]
+  subgraph WSL2 ["WSL 2: 真实 Linux 内核 + Hyper-V 微虚拟机 (VM)"]
     LinuxApp2["Linux ELF 应用"] -->|"直接发送物理 Syscall"| VM["Hyper-V 极其轻量的 VM"]
     VM -->|"完全兼容运行"| RealLinux["真实编译的 Linux 内核"]
     RealLinux <--->|"9P 协议 / 共享内存"| Hypervisor["Hyper-V 虚拟机监控器"]
@@ -309,7 +309,7 @@ $$VA = (PML4\_Idx, PDPT\_Idx, PD\_Idx, PT\_Idx, Offset)$$
     {
       name: '轻量化 Hyper-V 虚拟机 (WSL 2 模式)',
       scores: [5, 3, 3, 5, 3],
-      note: '运行一个真实裁剪的 Linux 内核。系统调用兼容度达到完美的 100%，原生支持运行 Docker 和复杂的 Linux 服务。缺点是由于存在轻量虚拟机，需要占用数百兆的独立物理内存页，且跨文件系统读写（Windows 读 Linux 目录）性能有折损。',
+      note: 'WSL2 运行 Linux 内核，可提高系统调用兼容性。实际支持范围受内核版本、构建选项与设备透传限制，跨文件系统访问也可能产生额外开销。',
       whenToUse: '需要完整 Linux 云原生开发体验（如 Docker, Kubernetes 调试）、高稳定性保障的现代开发环境。'
     },
     {

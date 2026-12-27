@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 X.509 证书链、RSA/ECDSA 签名与 PKI 体系](../foundations/programming-systems-primer)、[Month 4 ACME 自动化协议与 DNS-01/HTTP-01 域名所有权校验](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 90 天短生命周期证书与云原生 Cert-Manager 自动化轮转](../cloud-enterprise-industrial/capstone-cloud-native)。它是 Web 基础设施架构师与网络安全专家研究如何构建全球规模自动化安全基建的经典标杆。
+本案例横跨 X.509 证书链、RSA/ECDSA 签名与 PKI 体系、ACME 自动化协议与 DNS-01/HTTP-01 域名所有权校验、90 天短生命周期证书与云原生 Cert-Manager 自动化轮转。它是 Web 基础设施架构师与网络安全专家研究如何构建全球规模自动化安全基建的经典标杆。
 :::
 
 ## 1. 设计初衷：如何通过 ACME 协议将全球 HTTPS 普及率推向 95%+？
@@ -48,7 +48,7 @@ Let's Encrypt 的核心设计用意在于：**基于 Go 语言构建 <GlossaryTe
 graph TD
   CertbotClient["ACME 客户端 (Certbot / Caddy / Cert-Manager)"] -->|"1. 提交 ACME New-Order 请求"| BoulderRA["Boulder RA (Registration Authority)"]
   
-  subgraph ACMEChallengeValidation ["ACME 域名所有权自动化校验 (0 人工)']"]
+  subgraph ACMEChallengeValidation ["ACME 域名所有权自动化校验 (0 人工)"]
     BoulderRA -->|"2. 派发 Challenge (Token)"| BoulderVA["Boulder VA (Validation Authority)"]
     BoulderVA -->|"3a. HTTP-01 Challenge"| TargetWebserver["Web 服务器 (/.well-known/acme-challenge/)"]
     BoulderVA -->|"3b. DNS-01 Challenge"| DNSNameserver["DNS 权威服务器 (TXT 记录)"]
@@ -56,7 +56,7 @@ graph TD
     TargetWebserver & DNSNameserver -->|"4. 校验 Token 响应匹配!"| BoulderVA
   end
 
-  subgraph CertificateIssuance ["HSM 私钥签名与 90 天证书颁发']"]
+  subgraph CertificateIssuance ["HSM 私钥签名与 90 天证书颁发"]
     BoulderVA -->|"5. 校验成功通知"| BoulderRA
     BoulderRA -->|"6. 提交 CSR 请求"| BoulderCA["Boulder CA (Certificate Authority)"]
     BoulderCA <--->|"7. 硬件安全模块签名"| HSMHardware["HSM (Hardware Security Module)"]
@@ -418,7 +418,7 @@ print("\\n[Result] ACME HTTP-01校验与90天证书轮转验证成功")
         'D. 主要是为了给服务器节省电费'
       ],
       answer: 1,
-      explain: '90 天短生命周期是 Let\'s Encrypt 的安全精髓。通过短有效期极度压缩了私钥泄露后的受害时间，并倒逼全网 100% 部署 ACME 自动轮转。'
+      explain: '较短的证书有效期缩短了遗失密钥对应证书的剩余使用窗口，也提高了手工续期的成本。ACME 自动续期配合过期告警可以减少漏续风险。'
     },
     {
       q: '在 ACME 协议（RFC 8555）的域名所有权验证中，“HTTP-01 Challenge”与“DNS-01 Challenge”的核心区别和适用场景是什么？',

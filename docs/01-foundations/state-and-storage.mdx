@@ -72,20 +72,20 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  subgraph ClientSide ["客户端 (Users)']"]
+  subgraph ClientSide ["客户端 (Users)"]
     U1["用户 Ada"]
     U2["用户 Bob"]
   end
 
   LB["负载均衡器 (Load Balancer)"]
 
-  subgraph StatelessApp ["无状态应用层 (Stateless App Layer - Share Nothing)']"]
+  subgraph StatelessApp ["无状态应用层 (Stateless App Layer - Share Nothing)"]
     ServerA["Server A (无状态)"]
     ServerB["Server B (无状态)"]
     ServerC["Server C (无状态)"]
   end
 
-  subgraph SharedState ["共享状态存储层 (Shared State Backend)']"]
+  subgraph SharedState ["共享状态存储层 (Shared State Backend)"]
     RedisStore[("共享 Redis 缓存集群<br/>(Shared Session Store)")]
     DB[("持久化关系数据库<br/>(Master-Slave DB)")]
   end

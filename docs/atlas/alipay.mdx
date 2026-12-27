@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 5 分布式 Paxos 共识与 LSM-Tree 存储](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 7 异地多活与单元化 (LDC) 路由切片](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 超大规模金融级高并发限流降级](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何将大型金融级系统改造为理论上无限横向扩展的单元化切片集群的终极教科书。
+本案例横跨 分布式 Paxos 共识与 LSM-Tree 存储（[相关基础课](../core-components/consensus-coordination)）、异地多活与单元化 (LDC) 路由切片（[相关基础课](../core-components/partitioning-sharding)）、超大规模金融级高并发限流降级（[相关基础课](../core-components/rate-limiting)）。它是系统架构师研究如何将大型金融级系统改造为理论上无限横向扩展的单元化切片集群的终极教科书。
 :::
 
 ## 1. 设计初衷：如何支撑数十万 TPS 金融级支付洪峰与异地多活灾备？
@@ -440,7 +440,7 @@ print("\\n[Result] 双11单元化LDC路由与洪峰限流验证成功")
         'D. 每次写入前先将数据上传到外部的百度网盘中'
       ],
       answer: 1,
-      explain: 'Paxos 多数派共识是金融级高可用的保障。只需超过半数节点确认即可提交，保证了在单机房甚至单城彻底断电故障时，数据仍然 100% 完好无损（RPO = 0）。'
+      explain: '多数派协议能否容忍整座城市失联，取决于投票成员和数据副本的分布。应检查幸存成员能否形成多数，以及已确认写入是否在独立故障域持久化，分别评估可用性和数据丢失风险。'
     },
     {
       q: '在双 11 狂欢节秒杀高峰期，支付宝是如何解决针对“天猫官方中间账户”这类热点账户的行锁（Row Lock）争用死锁问题的？',

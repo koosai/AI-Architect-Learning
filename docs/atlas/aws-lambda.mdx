@@ -28,7 +28,7 @@ import GuidedExercise from '@site/src/components/GuidedExercise';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 11 生产级 AI 平台与数据治理](../foundations/programming-systems-primer)、[Month 5 核心组件设计](../core-components/api-gateway)、[Month 4 系统失败与排队](../foundations/error-handling)。它完美阐释了如何利用硬件辅助虚拟化（KVM）在网络和多租户边界构建极端稳固的安全边界，以及如何通过状态快照优化高尾延迟。
+本案例横跨 生产级 AI 平台与数据治理（[相关基础课](../production-ai-platform/ai-platform-architecture)）、[Month 5 核心组件设计](../core-components/api-gateway)、系统失败与排队（[相关基础课](../foundations/sync-async-timeout)）。它完美阐释了如何利用硬件辅助虚拟化（KVM）在网络和多租户边界构建极端稳固的安全边界，以及如何通过状态快照优化高尾延迟。
 :::
 
 ## 1. 设计初衷：从“为常驻算力付费”到“为执行毫秒付费”
@@ -224,7 +224,7 @@ timeline
     <div style={{ padding: '20px', background: '#e8f5e9', border: '1px solid #2e7d32', borderRadius: '8px', height: '100%', color: '#333' }}>
       <strong>Firecracker 硬件辅助虚拟化隔离</strong>
       <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>
-        每个函数运行在独立的轻量级虚拟机内，拥有完全独立的操作系统 Guest 内核。利用 CPU 硬件指令集（VT-x）构建绝对安全的物理防线，即使某虚拟机内的 Guest 内核被彻底攻破，也无法触及外部宿主物理机。
+        Firecracker 利用 KVM 为轻量虚拟机提供独立的客体内核。不同虚拟机仍共享宿主设施，隔离效果还取决于宿主内核、虚拟机监控器和运行权限配置。
       </p>
     </div>
   }

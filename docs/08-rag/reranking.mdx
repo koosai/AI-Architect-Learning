@@ -302,10 +302,10 @@ python labs/month08/m8l6_rerank/test_rerank.py
 <QuizCard
   questions={[
     {
-      q: 'Cross-Encoder（交叉编码器）比 Bi-Encoder（双编码器）在语义匹配精度上高得多的根本原因是什么？',
+      q: 'Cross-Encoder 在重排时如何建模查询和文档间的细粒度关系？',
       options: [
         'A. Cross-Encoder 能够直接缩短文档的字数，去除噪音',
-        'B. Cross-Encoder 将查询和文档拼在一起送入模型，让两者的每个 token 在 Transformer 的自注意力机制（Self-Attention）下进行极其充分的交叉计算，而 Bi-Encoder 在计算相似度前两个向量是完全独立的',
+        'B. 联合编码查询与文档，让两边的词元直接交互',
         'C. Cross-Encoder 支持离线将全库向量计算好，直接缓存',
         'D. Cross-Encoder 的计算复杂度远远小于 Bi-Encoder'
       ],
@@ -316,7 +316,7 @@ python labs/month08/m8l6_rerank/test_rerank.py
       q: '如果在生产环境中发现“用户的问题其实已经在数据库中了，但 Reranker 重排后返回的 Top-3 却始终不包含正确文档”，架构师在诊断时应该优先排查什么？',
       options: [
         'A. 直接升级 Reranker 模型的参数大小',
-        'B. 优先排查第一阶段的粗排（向量/混合检索）召回列表（Top-N）。若粗排根本没有捞上这个文档，精排模型无论多么优秀也无能为力',
+        'B. 检查初检候选中是否包含正确文档',
         'C. 将重排输出的 K 值从 3 强制调成 1',
         'D. 更换 Embedding 模型以支持稀疏向量查询'
       ],
@@ -328,11 +328,11 @@ python labs/month08/m8l6_rerank/test_rerank.py
       options: [
         'A. 设定 N = K，使得召回与重排阶段合并，降低复杂度',
         'B. 设定 N 足够大（如 500），以绝不遗漏文档，无视模型计算延迟',
-        'C. N 应放宽（如取 20~50）以保障较高的召回率，k 应收紧（如取 3~5）以配合上下文预算，并通过评测折中系统延迟与生成质量',
+        'C. 扩大候选 N，按上下文预算限制 k',
         'D. 将 k 设得比 N 更大，确保精排后召回的元素更多'
       ],
       answer: 2,
-      explain: 'N 控制了第一阶段的容错空间，放宽（如 20~50）可保证召回率；但因为 Cross-Encoder 算力消耗高，N 不能设得太大（如 500 会导致接口超时）；K 控制了最终喂给 LLM 的 Token 量，收紧（如 3~5）可防“迷失在中间”并节省 API 成本。因此需要两阶段配合并用评测指标寻找平衡点。'
+      explain: 'N 控制了第一阶段的容错空间，放宽（如 20~50）可能改善召回率；但因为 Cross-Encoder 算力消耗高，N 不能设得太大（应按实测延迟选择上限）；K 控制了最终喂给 LLM 的 Token 量，收紧（如 3~5）可防“迷失在中间”并节省 API 成本。因此需要两阶段配合并用评测指标寻找平衡点。'
     }
   ]}
 />

@@ -104,7 +104,7 @@ sequenceDiagram
   actor Client as 触发客户端 (Client)
   participant Center as 通知中心 (NotificationCenter)
   
-  box "装饰器套娃调用链 (WithRetry → WithMask → EmailSender)']"
+  box "装饰器套娃调用链 (WithRetry → WithMask → EmailSender)"
     participant Retry as 重试装饰器 (WithRetry)
     participant Mask as 脱敏装饰器 (WithMask)
     participant Email as 邮件发送器 (EmailSender)
@@ -269,7 +269,7 @@ python labs/month04/m4l12_notification/test_notification.py
       whenToUse: '中小系统、单服务内的通知。'
     },
     {
-      name: '独立<GlossaryTerm term="Notification Platform" definition="通知平台 (Notification Platform)：一种集中的、高可靠性的微服务架构系统。通常由外部消息队列驱动，提供模板渲染、渠道路由、排队重试、并发控制、多维度限流及全局送达审计等能力的综合通信中枢。">通知平台 (Notification Platform)</GlossaryTerm>（队列驱动）',
+      name: '独立通知平台 (Notification Platform)（队列驱动）',
       scores: [5, 5, 5, 2, 5],
       note: '事件进队列、消费者按渠道发、带重试/DLQ/限流/模板中心。可靠、异步、可独立扩展。',
       whenToUse: '大规模、多业务线共用、要可靠异步时。'

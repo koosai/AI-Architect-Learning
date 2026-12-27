@@ -255,7 +255,7 @@ graph TD
   Root_KDF -->|"2. 派生下一代根密钥"| RootKey_Next[("新根密钥 (Root Key N)")]:::root
   Root_KDF -->|"3. 派生新链条密钥"| ChainKey_N[("新链密钥 (Chain Key N_0)")]:::kdf
   
-  subgraph KDF_Chain ["对称 KDF 消息棘轮链 (单向演进)']"]
+  subgraph KDF_Chain ["对称 KDF 消息棘轮链 (单向演进)"]
     ChainKey_N -->|"4. KDF 步进 1"| MsgKey_0[("消息密钥 0 (Message Key 0)<br/>(使用后移除缓存项)")]:::kdf
     ChainKey_N -->|"4. KDF 步进 1"| ChainKey_N1[("Chain Key N_1")]:::kdf
     
@@ -326,7 +326,7 @@ graph TD
   
   Derive3 --> Decrypt3["4. 使用 MsgKey_2 解密消息 3 (成功)"]
   
-  subgraph LocalSecureCache ["本地 SQLite 丢包密钥缓存区']"]
+  subgraph LocalSecureCache ["本地 SQLite 丢包密钥缓存区"]
     Derive2 -->|"5. 写入加密暂存表"| SQLiteRow["SQLite 缓存: { index_1: MsgKey_1 }"]:::cache
   end
   

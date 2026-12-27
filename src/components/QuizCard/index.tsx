@@ -14,6 +14,22 @@ interface QuizCardProps {
   questions: Question[];
 }
 
+// Stable across server rendering, hydration and back/forward navigation.
+// The displayed order changes, but scoring and saved selections use source indices.
+function displayOrder(question: Question): number[] {
+  const order = question.options.map((_, index) => index);
+  let seed = 2166136261;
+  for (const char of question.q) {
+    seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  }
+  for (let i = order.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((seed / 4294967296) * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
   const {metadata: {id}} = useDoc();
   const [notice, setNotice] = useState('');
@@ -115,14 +131,14 @@ export default function QuizCard({ questions }: QuizCardProps): JSX.Element {
       <p className={styles.questionText}>{question.q}</p>
 
       <div className={styles.optionsList}>
-        {question.options.map((option, idx) => (
+        {displayOrder(question).map((idx, position) => (
           <button
             key={idx}
             className={getOptionClass(idx)}
             onClick={() => handleSelect(idx)}
             disabled={submitted}
           >
-            {option}
+            {String.fromCharCode(65 + position)}. {question.options[idx].replace(/^[A-D][.、．)]\s*/, '')}
           </button>
         ))}
       </div>

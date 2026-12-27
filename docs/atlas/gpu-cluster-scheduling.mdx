@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 3 HPC 批处理与 K8s 容器调度原语](../foundations/programming-systems-primer)、[Month 6 万卡集群物理网络拓扑 (NVLink/NVSwitch/InfiniBand Tree)](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 大模型分布式训练 Gang 调度与死锁治理](../cloud-enterprise-industrial/capstone-cloud-native)。它是 AI 基础设施架构师与智算中心运维专家研究如何调度管理百亿至万亿参数 LLM 万卡集群的终极宪章。
+本案例横跨 HPC 批处理与 K8s 容器调度原语（[相关基础课](../cloud-enterprise-industrial/kubernetes-basics)）、[Month 6 万卡集群物理网络拓扑 (NVLink/NVSwitch/InfiniBand Tree)](../cloud-enterprise-industrial/capstone-cloud-native)、大模型分布式训练 Gang 调度与死锁治理。它是 AI 基础设施架构师与智算中心运维专家研究如何调度管理百亿至万亿参数 LLM 万卡集群的终极宪章。
 :::
 
 ## 1. 设计初衷：如何在万卡集群中避免死锁与 NVLink 跨拓扑性能滑坡？
@@ -48,13 +48,13 @@ import PyRunner from '@site/src/components/PyRunner';
 graph TD
   JobQueue["大模型预训练作业 (要求 64 卡: 8x8 整机)"] -->|"1. 提交分布式 Job"| Scheduler["K8s Volcano / Slurm Scheduler"]
   
-  subgraph GangSchedulingPlane ["Gang Scheduling (全有全无校验)']"]
+  subgraph GangSchedulingPlane ["Gang Scheduling (全有全无校验)"]
     Scheduler -->|"2. 检查全局空闲 GPU"| CheckGang{"集群能否一次性凑齐 64 张合规 GPU?"}
     CheckGang -->|"3. 否 (仅剩 63 卡): 挂起等待 0 占卡"| PendingQueue["Pending Queue (保持 0 资源占用, 防死锁)"]
     CheckGang -->|"4. 是 (凑齐 64 卡): 原子出库"| TopologyEngine["Topology-Aware Engine (拓扑感知匹配)"]
   end
   
-  subgraph TopologyAwareMatching ["物理拓扑感知匹配平面']"]
+  subgraph TopologyAwareMatching ["物理拓扑感知匹配平面"]
     TopologyEngine -->|"5a. 检查节点内"| NVLinkCheck["NVLink / NVSwitch 树匹配 (TP 组分在同一 NVLink)"]
     TopologyEngine -->|"5b. 检查节点间"| IBNetworkCheck["Rail-Optimized InfiniBand 网卡对齐 (PP 组分在同一 IB Switch)"]
   end
@@ -418,7 +418,7 @@ print("\\n[Result] gang scheduling与拓扑感知调度验证成功")
         'D. 主要是为了给服务器的硬盘降温'
       ],
       answer: 1,
-      explain: 'Gang Scheduling 是智算调度的安全阀。通过 PodGroup 原子调度校验，确保 64 张 GPU 必须全部凑齐才统一发放，物理上消除了分布式任务互锁卡死。'
+      explain: '成组调度要求任务所需的 GPU 一起就绪，可避免多个任务各占部分资源互相等待。应用内部的锁顺序或集合通信调用不匹配仍可能造成阻塞。'
     },
     {
       q: '在为张量并行（Tensor Parallelism, TP）作业分配 GPU 时，调度器为什么要进行“NVLink / NUMA 拓扑感知调度（Topology-Aware Scheduling）”？',

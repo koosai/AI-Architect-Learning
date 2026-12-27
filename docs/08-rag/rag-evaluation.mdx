@@ -319,7 +319,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
         'D. 它们都用来衡量大模型的逻辑推理深度，不针对检索'
       ],
       answer: 0,
-      explain: 'Context Recall（召回率）衡量的是有多少期望文档被找回了（越接近 100% 漏检越少）；Context Precision（精确率）衡量的是召回结果中真正相关的比重（分值越低说明混入的无关噪声垃圾越多，需要重排过滤）。'
+      explain: 'Ragas 的 Context Recall 关注参考答案中的断言有多少能从检索上下文得到支持。Context Precision 还考虑相关片段的排名。同样找回一个相关片段，排第一通常优于排最后。简单统计前 K 项中相关项的比例是 Precision@K。'
     },
     {
       q: 'RAG 系统运行中发现“最终答案的忠实度（Faithfulness）分值很低”，架构师应该优先从哪里开始排查？',

@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 8 搜索与推荐算法](./overview.mdx)、[Month 11 生产级 AI 平台与数据治理](../foundations/programming-systems-primer)、[Month 3 高并发缓存与数据库分区](../data-cache-queue/cache-queues-idempotency)。它完美揭示了在大规模工业界实践中，海量数据推荐是如何在网络首字节时间限制下，通过漏斗式流水线分步精简算力开销的。
+本案例横跨 [Month 8 搜索与推荐算法](./overview.mdx)、生产级 AI 平台与数据治理（[相关基础课](../production-ai-platform/ai-platform-architecture)）、[Month 3 高并发缓存与数据库分区](../data-cache-queue/cache-queues-idempotency)。它完美揭示了在大规模工业界实践中，海量数据推荐是如何在网络首字节时间限制下，通过漏斗式流水线分步精简算力开销的。
 :::
 
 ## 1. 设计初衷：如何从数亿视频里捞出你最想看的一条？
@@ -48,7 +48,7 @@ import PyRunner from '@site/src/components/PyRunner';
     '漏斗式两阶段推荐：第一阶段通过“召回（Candidate Generation）”从数亿视频中快速清洗出数百个高概率候选；第二阶段通过“排序（Ranking）”对这数百个视频执行复杂的交叉特征神经网络打分。',
     '超大规模多分类召回模型：将召回过程建模为极端多分类问题（Extreme Multi-class Classification），用 DNN 预测用户在时间 $t$ 观看视频 $i$ 的条件概率。',
     '期望观看时长优化（Expected Watch Time）：抛弃单纯的点击概率预测，利用加权逻辑回归（Weighted Logistic Regression）将观看时间长短作为正样本权重，让模型天生偏好能把人留住的高质量视频。',
-    '冷启动与“新鲜度”校准（Age of Video）：在排序特征中显式引入视频发布的“生命周期（Age）”作为连续型特征，防止模型发生<GlossaryTerm term="马太效应" definition="Matthew Effect，指在推荐系统中，热门或高曝光视频不断被推荐，而新发布或长尾的优质视频由于缺乏初始曝光而被埋没的『强者愈强，弱者愈弱』现象。">“马太效应（Matthew Effect）”</GlossaryTerm>，确保新发布视频的曝光率。'
+    '冷启动与“新鲜度”校准（Age of Video）：在排序特征中显式引入视频发布的“生命周期（Age）”作为连续型特征，防止模型发生“马太效应（Matthew Effect）”，确保新发布视频的曝光率。'
   ]}
   constraints={[
     '特征工程的复杂性：需要处理大量的分类特征（如频道 ID、视频标签）和连续型特征（如观看历史时长、用户年龄），必须对其执行细致的 Normalization（正态化）与非线性交叉映射。',
@@ -104,29 +104,29 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientUI ["用户客户端']"]
+  subgraph ClientUI ["用户客户端"]
     UI["YouTube App / Web Interface"]
   end
 
-  subgraph GatewayPlane ["API 网关平面']"]
+  subgraph GatewayPlane ["API 网关平面"]
     APIGateway["API 网关 / 流量路由"]
     ProfileLoader["用户特征预加载器"]
   end
 
-  subgraph TwoStageRec ["两阶段推荐云服务平面']"]
-    subgraph CandidateGen ["阶段 1: 召回阶段 (Candidate Generation)']"]
+  subgraph TwoStageRec ["两阶段推荐云服务平面"]
+    subgraph CandidateGen ["阶段 1: 召回阶段 (Candidate Generation)"]
       RecallModel["召回深度神经网络 (DNN Model)"]
       ANNIndexer["高并发向量索引库 (FAISS / ScaNN Cluster)"]
     end
 
-    subgraph DeepRanking ["阶段 2: 排序阶段 (Deep Ranking)']"]
+    subgraph DeepRanking ["阶段 2: 排序阶段 (Deep Ranking)"]
       FeatureCrossing["特征交叉与归一化处理器"]
       RankingModel["排序深度神经网络 (MLP Model)"]
       ScoringEngine["期待观看时长评分算子 (Expected Watch Time Scorer)"]
     end
   end
 
-  subgraph DataBasePlane ["数据存储底座']"]
+  subgraph DataBasePlane ["数据存储底座"]
     UserHistory["用户观看与搜索历史数据库"]
     VideoEmbeddings["视频向量索引数据库"]
   end

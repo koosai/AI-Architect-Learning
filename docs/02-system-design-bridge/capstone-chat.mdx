@@ -16,7 +16,7 @@ import QuizCard from '@site/src/components/QuizCard';
 <ChapterMeta
   time="约 6–10 小时（整周项目）"
   prereqs={[{label: 'Month 2 全部 M2L1–M2L11', href: './overview'}]}
-  outcome="一份完整的聊天应用系统设计：需求 + 估算 + HLD + 关键深潜 + 一致性/存储/扩展/容错决策 + <GlossaryTerm term='ADR' definition='架构决策记录 (Architecture Decision Record)：一种简短的文本文档，用于捕获一个技术决定（如采用某种架构模式）、背景条件及其带来的商业/技术后果，是团队追溯决策历史的黄金工具。'>ADR</GlossaryTerm>，并与真实 WhatsApp 架构对照。"
+  outcome="一份完整的聊天应用系统设计：需求 + 估算 + HLD + 关键深潜 + 一致性/存储/扩展/容错决策 + ADR，并与真实 WhatsApp 架构对照。"
   howToUse="这是 Month 2 的毕业作品。按五步法走一遍，每一步都用本月对应的课，最后对照 WhatsApp 案例查漏补缺。"
 />
 
@@ -144,17 +144,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  subgraph FanOutComp ["群消息扩散机制对比 (Fan-out Comparison)']"]
+  subgraph FanOutComp ["群消息扩散机制对比 (Fan-out Comparison)"]
     direction TB
     
-    subgraph WriteAmp ["写扩散 (Push / Fan-out on Write)']"]
+    subgraph WriteAmp ["写扩散 (Push / Fan-out on Write)"]
       UserA["发送方 A"] -->|"1. 发送一条消息"| GroupSvc1["群聊服务"]
       GroupSvc1 -->|"2. 查询群成员 (B, C, D)"| MemberDB1["群成员列表"]
       GroupSvc1 -->|"3. 多次写入 (写放大)"| InboxB[("成员 B 收件箱")] & InboxC[("成员 C 收件箱")] & InboxD[("成员 D 收件箱")]
       Note1["特点:<br/>- 读延迟极低 (用户只需读自己的一封信)<br/>- 写开销大 (群人数 N 越大, 写入放大 N 倍)"]
     end
     
-    subgraph ReadAmp ["读扩散 (Pull / Fan-out on Read)']"]
+    subgraph ReadAmp ["读扩散 (Pull / Fan-out on Read)"]
       UserA2["发送方 A"] -->|"1. 发送一条消息"| GroupSvc2["群聊服务"]
       GroupSvc2 -->|"2. 单次写入 (无写放大)"| GroupInbox[("群消息主收件箱")]
       MemberB["成员 B"] & MemberC["成员 C"] & MemberD["成员 D"] -->|"3. 查询时动态拉取聚合 (读放大)"| GroupInbox

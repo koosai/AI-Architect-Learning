@@ -171,7 +171,7 @@ graph TB
     Client["Spanner Client SDK"]:::client -->|"1. 写请求路由至分片 Leader"| SpanserverLeader["Spanserver Node (Paxos Leader)"]:::container
     Client -->|"2. 只读请求就近路由"| SpanserverFollower["Spanserver Node (Paxos Follower)"]:::container
 
-    subgraph SpanserverContainer ["Spanserver 内部容器结构 (以 Leader 节点为例)']"]
+    subgraph SpanserverContainer ["Spanserver 内部容器结构 (以 Leader 节点为例)"]
         SpanserverLeader -->|"3. 调用获取当前时间区间"| TrueTimeDaemon["TrueTime Daemon (本地硬件同步进程)"]:::component
         SpanserverLeader -->|"4. 分片并发读写锁定"| LockTable["Lock Table (单机二阶段锁 2PL)"]:::component
         SpanserverLeader -->|"5. 事务日志与状态协调"| TxManager["Transaction Manager (二阶段提交 2PC 协调/参与者)"]:::component

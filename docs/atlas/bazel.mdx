@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 拓扑排序与计算图依赖构建](../foundations/programming-systems-primer)、[Month 5 分布式缓存 (CAS) 与哈希校验](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 巨型单仓库 (Monorepo) 工程化治理](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解如何在高吞吐大型工程中消除“在我电脑上能跑，在你电脑上跑不了”的幻觉性 Bug、实现全球分布式极速编译的权威指导。
+本案例横跨 拓扑排序与计算图依赖构建、分布式缓存 (CAS) 与哈希校验、巨型单仓库 (Monorepo) 工程化治理。它是系统架构师理解如何在高吞吐大型工程中消除“在我电脑上能跑，在你电脑上跑不了”的幻觉性 Bug、实现全球分布式极速编译的权威指导。
 :::
 
 ## 1. 设计初衷：如何支撑十亿行 Monorepo 的精确与极速构建？
@@ -66,7 +66,7 @@ graph TD
   users="Google 及大型科技公司 Monorepo 基础架构工程师、C++/Java/Go 基础设施团队负责人、DevOps 构建性能专家。"
   devices="开发者 Workstation、运行 Bazel Client 的 CI 节点以及充当 RBE / CAS 缓存节点的云端 Server 集群。"
   goals={[
-    '100% 密封可复现 (Hermeticity)：隔离物理机环境变量，无论在 Mac、Linux 还是 CI 上编译，产物 SHA256 绝对一致。',
+    '密封构建：声明工具链与输入，固定目标平台，减少宿主环境差异。比较产物时应使用同一目标，macOS 和 Linux 的原生可执行格式可能不同。',
     'Action Graph 文件级精准增量：精确追踪到单文件 Hash 变化，仅重算受影响的最少 Action 节点。',
     'CAS 远程缓存 (Remote Caching)：不同开发者间共享 Action 编译产物，命中率高达 80%+，编译耗时从小时级缩短至秒级。',
     'RBE (Remote Build Execution) 横向扩展：把万个 Action 节点瞬间打散到云端万核集群并行执行。'
@@ -120,18 +120,18 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph LocalWorkstation ["本地 Workstation']"]
+  subgraph LocalWorkstation ["本地 Workstation"]
     BazelCLI["Bazel CLI (Client)"]
     BazelServer["Bazel Server Daemon (内存驻留)"]
     LocalSandboxEnv["Linux Namespace 沙箱 (Local Sandbox)"]
   end
 
-  subgraph ActionGraphEngine ["Action Graph 分析引擎']"]
+  subgraph ActionGraphEngine ["Action Graph 分析引擎"]
     StarlarkEvaluator["Starlark AST Evaluator"]
     ActionGraphBuilder["Action Graph Builder (生成纯函数 DAG)"]
   end
 
-  subgraph RemoteInfrastructure ["远程云端基础设施']"]
+  subgraph RemoteInfrastructure ["远程云端基础设施"]
     RemoteCASStore["CAS (Content-Addressed Storage) 存储"]
     RBEWorkerPool["RBE (Remote Build Execution) 弹性集群"]
   end
@@ -191,7 +191,7 @@ Bazel 的核心加速秘诀在于：**构建前计算 Action Digest**。
 
 ```mermaid
 graph TD
-  subgraph DigestCalculation ["Action Digest SHA256 算力求值']"]
+  subgraph DigestCalculation ["Action Digest SHA256 算力求值"]
     InputFiles["输入文件 Hash: (foo.cc, foo.h"]
     CompileCommand["命令行参数: g++ -O2"]
     CompilerBinary["编译器二进制 Hash"]

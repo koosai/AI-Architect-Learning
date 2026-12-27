@@ -127,7 +127,7 @@ flowchart TD
   source="Garcia-Molina & Salem (1987), Sagas；Chris Richardson, Transactional Outbox / Saga（microservices.io）"
   href="https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf"
   insight="Sagas 论文提出：长事务可拆成一串带补偿操作的小事务，避免长时间持锁。结合事务发件箱（把事件和数据原子写入）与 CDC，构成了微服务时代跨系统一致性的标准工具箱。"
-  application="在分布式/微服务里，跨服务的强一致 <GlossaryTerm term='Two-Phase Commit' definition='二阶段提交 (2PC)：一种在分布式系统中实现强一致性/原子性的经典协议。分为准备阶段和提交阶段，通过协调者确保所有参与者要么全部提交事务，要么全部回滚。缺点是在准备阶段所有资源会被长期锁定，容易发生单点故障和严重的吞吐率衰退。'>二阶段提交 (2PC)</GlossaryTerm> 代价极高且脆弱。务实的做法是：本地事务 + 发件箱/CDC 可靠发事件 + 消费方幂等 + Saga 补偿——用最终一致换可用性和解耦（回扣 [M2L6 CAP](../system-design-bridge/cap-consistency)）。"
+  application="在分布式/微服务里，跨服务的强一致 二阶段提交 (2PC) 代价极高且脆弱。务实的做法是：本地事务 + 发件箱/CDC 可靠发事件 + 消费方幂等 + Saga 补偿——用最终一致换可用性和解耦（回扣 [M2L6 CAP](../system-design-bridge/cap-consistency)）。"
 />
 
 ## 三、跟我做一遍：事务发件箱

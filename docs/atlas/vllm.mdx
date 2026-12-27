@@ -200,18 +200,18 @@ PagedAttention 是 vLLM 赖以成名的底层创新。它的工作原理与操�
 
 ```mermaid
 graph TD
-  subgraph PagedAttentionMapping ["PagedAttention 逻辑与物理块映射关系']"]
-    subgraph LogicalSequence ["请求 A 的逻辑 KV Cache']"]
+  subgraph PagedAttentionMapping ["PagedAttention 逻辑与物理块映射关系"]
+    subgraph LogicalSequence ["请求 A 的逻辑 KV Cache"]
       LB0["逻辑块 0 (Token 0-15)"]
       LB1["逻辑块 1 (Token 16-31)"]
     end
     
-    subgraph PageTable ["请求 A 的块映射表 (Block Table)']"]
+    subgraph PageTable ["请求 A 的块映射表 (Block Table)"]
       Map0["逻辑块 0 --> 物理块 7"]
       Map1["逻辑块 1 --> 物理块 2"]
     end
     
-    subgraph PhysicalVRAM ["GPU 离散物理显存空间']"]
+    subgraph PhysicalVRAM ["GPU 离散物理显存空间"]
       PB2[("物理块 2<br/>(存放 Token 16-31)")]
       PB5[("物理块 5 (空闲中)")]
       PB7[("物理块 7<br/>(存放 Token 0-15)")]
@@ -328,13 +328,13 @@ vLLM 内部的显存分页依赖底层的两个关键实体：`Block Table` 与 
 
 ```mermaid
 graph TD
-  subgraph BlockAllocatorLayout ["块映射表与分配器数据结构布局']"]
-    subgraph Allocator ["全局块分配器 (Block Allocator)']"]
+  subgraph BlockAllocatorLayout ["块映射表与分配器数据结构布局"]
+    subgraph Allocator ["全局块分配器 (Block Allocator)"]
       FreeList["GPU 空闲物理块链表: ( PB_0, PB_3, PB_9, ... "]
       AllocList["已分配物理块计数与引用计数表"]
     end
     
-    subgraph RequestPageTable ["Request-1 专用页表 (Block Table)']"]
+    subgraph RequestPageTable ["Request-1 专用页表 (Block Table)"]
       MapItem1["逻辑索引 0 --> 物理块 0 (引用计数=1)"]
       MapItem2["逻辑索引 1 --> 物理块 9 (引用计数=2, 前缀共享中)"]
     end
@@ -648,7 +648,7 @@ else:
         'D. 废除 GPU 的运算逻辑，将大模型的矩阵前向传播全部移交给 CPU 进行单线程运算'
       ],
       answer: 1,
-      explain: '这正是 PagedAttention 的精髓。突破了显存物理上必须相邻的紧箍咒，使得大模型推理从“连续预分配”解耦成“离散页映射”，显存利用率逼近 100%，消灭了巨额的预留开销与内部碎片。'
+      explain: '块表让逻辑上连续的 KV 缓存映射到分散的物理块。若每块容纳 16 个 token，一条独占两块、长度为 17 的序列仍有 15 个空位。'
     },
     {
       q: '在连续批处理（Continuous Batching）中，当 GPU 显存已完全被新旧请求的 KV Cache 占满且空闲块表为 0，而当前活跃请求又必须申请新物理块时，vLLM 调度器会启动何种资源置换动作？',

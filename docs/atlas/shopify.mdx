@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 多租户 SaaS 隔离范式](../foundations/programming-systems-primer)、[Month 5 分布式 Pod 架构与热点数据隔离](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 缓存 Lua 脚本原子扣减与秒杀系统设计](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何构建高可用、多租户完全隔离且具备高并发秒杀抗压能力 SaaS 系统的行业典范。
+本案例横跨 多租户 SaaS 隔离范式、分布式 Pod 架构与热点数据隔离、缓存 Lua 脚本原子扣减与秒杀系统设计（[相关基础课](../data-cache-queue/cache-queues-idempotency)）。它是系统架构师研究如何构建高可用、多租户完全隔离且具备高并发秒杀抗压能力 SaaS 系统的行业典范。
 :::
 
 ## 1. 设计初衷：如何在共享 SaaS 下实现大商户物理隔离与秒杀防超卖？
@@ -70,7 +70,7 @@ graph TD
   devices="支持 GraphQL Storefront API 的 Web 移动端、POS 机终端与运行 Shopify Pod 的云端 Kubernetes 集群。"
   goals={[
     'Pod 物理完全隔离：通过自治 Pod 彻底隔离 MySQL 和 Redis，单 Pod 崩塌绝不波及全局。',
-    'Redis Lua 原子防超卖：利用 Redis Lua 脚本在内存中完成 100% 准确的库存扣减，拦截 99% 无效秒杀流量。',
+    'Redis Lua 在单个实例内原子检查并扣减库存。异步复制故障切换可能丢失已确认的写入，订单仍需持久化、幂等校验和库存对账。',
     '动态在线 Pod 迁移 (Live Migration)：支持将大商户在线无停机迁移至专属 Pod，实现灵活扩展。',
     'GraphQL 开放生态：通过 GraphQL Storefront API 提供极致灵活的定制能力。'
   ]}

@@ -17,7 +17,7 @@ import StepFlow from '@site/src/components/StepFlow';
 
 <ChapterMeta
   time="约 2 小时"
-  prereqs={[{label: 'M12L4 模型层', href: './model-provider-layer'}, {label: 'M11L9 成本工程', href: '../production-ai-platform/cost-engineering'}, {label: 'M7L11 缓存', href: '../llm-systems/llm-api-cost-latency'}]}
+  prereqs={[{label: 'M12L4 模型层', href: './model-provider-layer'}, {label: 'M11L9 成本工程', href: '../production-ai-platform/cost-engineering'}, {label: 'M7L11 缓存', href: '../llm-systems/llm-caching-resilience'}]}
   outcome="能给助手做成本与性能工程：按难度路由模型、缓存重复问答、设预算上限、优化延迟，并把这些挂到 provider 层，让助手付得起、够快。"
   howToUse="先看‘能用不等于付得起’，再把成本控制和缓存挂到 provider 层，最后建成本性能 lab。"
 />
@@ -30,7 +30,7 @@ import StepFlow from '@site/src/components/StepFlow';
 
 一个功能完备的助手，可能因为成本和性能上不了台面：
 - **每次都用最强模型**：简单的"什么是 CAP"也调最贵的云模型——[大炮打蚊子（M7L5）](../llm-systems/llm-api-cost-latency)。
-- **重复问答不缓存**：同一个问题问十遍，[烧十遍钱（M7L11 缓存）](../llm-systems/llm-api-cost-latency)。
+- **重复问答不缓存**：同一个问题问十遍，[烧十遍钱（M7L11 缓存）](../llm-systems/llm-caching-resilience)。
 - **成本无上限**：某个 [Agent 循环失控或被恶意刷，账单爆炸（M11L9）](../production-ai-platform/cost-engineering)。
 - **延迟难忍**：复杂请求慢，用户等不及。
 
@@ -41,12 +41,12 @@ import StepFlow from '@site/src/components/StepFlow';
 ### 基础：模型路由 + 缓存
 
 - **[模型路由（M7L5/M11L9）](../production-ai-platform/cost-engineering)**：按问题难度选模型——简单事实问答用[小/本地模型，复杂推理才用强模型](../llm-systems/llm-api-cost-latency)。挂在 [provider 层](./model-provider-layer) 里，是最大的降本杠杆。
-- **[缓存（M7L11）](../llm-systems/llm-api-cost-latency)**：相同（或相似）问答缓存结果——命中就[省一次调用、还更快](../llm-systems/llm-api-cost-latency)。对"重复问同样的架构概念"这种场景很有效。
+- **[缓存（M7L11）](../llm-systems/llm-caching-resilience)**：相同（或相似）问答缓存结果——命中就[省一次调用、还更快](../llm-systems/llm-caching-resilience)。对"重复问同样的架构概念"这种场景很有效。
 
 ### 进阶：预算上限 + 成本归因
 
 - **[预算上限（M11L9）](../production-ai-platform/cost-engineering)**：给会话/每日设 token 上限，超了就[限流/降级（防失控和恶意刷）](../production-ai-platform/cost-engineering)——[没有上限等于给 bug 和攻击一张空白支票](../production-ai-platform/cost-engineering)。
-- **[成本归因（M11L4/L9）](./eval-observability-build)**：[trace 里记每次调用的成本](./eval-observability-build)，能看清 RAG 问答 vs 评审 Agent 谁更烧钱——[优化才有的放矢](../production-ai-platform/cost-engineering)。
+- **[成本归因（M11L9）](../production-ai-platform/cost-engineering)**：[trace 里记每次调用的成本](./eval-observability-build)，能看清 RAG 问答 vs 评审 Agent 谁更烧钱——[优化才有的放矢](../production-ai-platform/cost-engineering)。
 
 ### 深入（选学）：性能与克制
 
@@ -333,5 +333,5 @@ python labs/month12/m12l9_cost/test_cost.py
 
 ## 延伸阅读
 
-- [M11L9 成本工程](../production-ai-platform/cost-engineering) · [M7L5 成本延迟](../llm-systems/llm-api-cost-latency) · [M7L11 缓存](../llm-systems/llm-api-cost-latency)
+- [M11L9 成本工程](../production-ai-platform/cost-engineering) · [M7L5 成本延迟](../llm-systems/llm-api-cost-latency) · [M7L11 缓存](../llm-systems/llm-caching-resilience)
 - [下一阶段：治理与风险说明](./governance-risk-doc)

@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 5 分布式图数据模型](../core-components/api-gateway)、[Month 4 低阶设计 (LLD) 与设计模式](../foundations/programming-systems-primer)、[Month 6 云原生多租户隔离](../cloud-enterprise-industrial/capstone-cloud-native)。它代表了现代大型企业协同办公系统的软件工程极限，展示了如何通过构建统一身份和层次结构，将“烟囱式”微服务转化为“网状一体化”联邦的演进过程。
+本案例横跨 [Month 5 分布式图数据模型](../core-components/api-gateway)、低阶设计 (LLD) 与设计模式（[相关基础课](../design-patterns-lld/overview)）、[Month 6 云原生多租户隔离](../cloud-enterprise-industrial/capstone-cloud-native)。它代表了现代大型企业协同办公系统的软件工程极限，展示了如何通过构建统一身份和层次结构，将“烟囱式”微服务转化为“网状一体化”联邦的演进过程。
 :::
 
 ## 1. 设计初衷：消灭“工具烟囱”与消息碎片化
@@ -102,25 +102,25 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientContainer ["客户端容器']"]
+  subgraph ClientContainer ["客户端容器"]
     AppShell["飞书客户端外壳 (Client Shell)"]
     IMContainer["IM 聊天组件 (Native C++)"]
     DocsEngine["云文档渲染引擎 (JS/WASM)"]
     ApprovalForm["审批渲染组件"]
   end
 
-  subgraph GatewayPlane ["边界与网关平面']"]
+  subgraph GatewayPlane ["边界与网关平面"]
     TenantGateway["租户隔离与白名单网关 (Tenant Gateway)"]
     IAMService["统一身份鉴权微服务 (Unified IAM)"]
   end
 
-  subgraph FederatedServices ["微服务联邦 (Golang)']"]
+  subgraph FederatedServices ["微服务联邦 (Golang)"]
     IMService["IM 会话微服务"]
     DocsService["云文档微服务"]
     ApprovalService["审批工作流引擎"]
   end
 
-  subgraph InfraPlane ["基础数据与总线层']"]
+  subgraph InfraPlane ["基础数据与总线层"]
     OrgGraph[("组织架构前缀树数据库 (Prefix Tree DB)")]
     SharedBus["共享信令总线 (Kafka / Redis Cluster)"]
   end
@@ -222,7 +222,7 @@ graph LR
 $$Path_i = /ID_1/ID_2/\dots/ID_k$$
 
 *设计用意*：
-- 使用简单的字符串前缀查询（SQL 中的 `LIKE '/1/10%'`）即可代替传统树数据库的广度优先搜索（BFS）或递归深度优先搜索（DFS），使关系型数据库在应对庞大组织树时，依然具备极高的读写性能，完美实现了在云文档授权时百万级员工关系的实时计算。
+- 查找部门及其下属时，先统一路径格式，去掉末尾斜杠。使用 `path = '/1/10' OR path LIKE '/1/10/%'`。若只写 `LIKE '/1/10%'`，兄弟部门 `/1/100` 也会命中。权限测试要同时覆盖自身、子部门和相似前缀的兄弟部门。
 
 ---
 

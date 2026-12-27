@@ -144,12 +144,12 @@ graph TB
 
     UserConn["REST API HTTPS Request"] <---> FrontEnd["Request Router Gateway"]:::control
 
-    subgraph ControlPlane ["S3 强一致控制平面']"]
+    subgraph ControlPlane ["S3 强一致控制平面"]
         FrontEnd <--->|"1. 查询/锁定元数据"| MetadataCoordinator["Metadata Coordinator Node"]:::control
         MetadataCoordinator <--->|"2. Paxos 达成一致共识"| ConsistentIndexDB[("Distributed Metadata Index DB<br/>(强一致索引数据库)")]:::control
     end
 
-    subgraph DataPlane ["S3 高可用物理数据面']"]
+    subgraph DataPlane ["S3 高可用物理数据面"]
         FrontEnd -->|"3. 数据块切割与 EC 计算"| EcEngine["Erasure Coding Processor"]:::payload
         
         EcEngine -->|"4. 分发 Shard 1"| StorageNode1["Storage Node (AZ-1)"]:::payload

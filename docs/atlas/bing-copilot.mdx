@@ -100,24 +100,24 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph ClientSide ["客户端端点']"]
+  subgraph ClientSide ["客户端端点"]
     EdgeBrowser["Edge 浏览器 / Copilot 面板"]
     SSEDecoder["流式解析与引用上标匹配组件"]
   end
 
-  subgraph PrometheusCore ["Prometheus 核心服务 (C++ / Go)']"]
+  subgraph PrometheusCore ["Prometheus 核心服务 (C++ / Go)"]
     ControlLoop["Prometheus 控制环 (Orchestration Loop)"]
     QueryGenerator["Query 生成与重写器"]
     ContextAggregator["Context 组装与重排模块"]
     AttributionVerifier["事实归因与校对器 (Grounder)"]
   end
 
-  subgraph BingEngine ["Bing 传统计算集群']"]
+  subgraph BingEngine ["Bing 传统计算集群"]
     BingIndexer["Bing 网页爬虫与倒排索引库"]
     BingRanker["Bing 实时网页重排算法服务 (Snippets Generator)"]
   end
 
-  subgraph AzureLLM ["大模型计算平面 (Azure)']"]
+  subgraph AzureLLM ["大模型计算平面 (Azure)"]
     GPTInference["GPT-4 / Copilot 专属模型节点"]
   end
 
@@ -220,7 +220,7 @@ timeline
     <div style={{ padding: '20px', background: '#e8f5e9', border: '1px solid #2e7d32', borderRadius: '8px', height: '100%', color: '#333' }}>
       <strong>Prometheus 闭环编排 RAG</strong>
       <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>
-        大模型和搜索引擎处于双向交互的控制环（Control Loop）中。支持多轮动态查询扩展、中间事实不足时追加搜索；并在流式生成阶段进行句级交叉事实校对（Attribution Engine），不实实体强行擦除或降级，确保 100% 来源真实。
+        搜索与生成可以形成反馈循环。证据不足时补充检索，对缺少依据的句子进行标记或降级。评估时要分别检查链接能否打开、引文能否支持断言，以及来源是否可信。
       </p>
     </div>
   }

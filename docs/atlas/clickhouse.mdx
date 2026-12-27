@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 计算机体系结构与 CPU 缓存行对齐](../foundations/programming-systems-primer)、[Month 8 超大规模列存 OLAP 引擎与执行流水线](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何将底层硬件特性（CPU 缓存、流水线分支预测、向量指令集）与高维软件数据结构（MergeTree、列数组）深度结合的底层教案。
+本案例横跨 计算机体系结构与 CPU 缓存行对齐、超大规模列存 OLAP 引擎与执行流水线。它是系统架构师研究如何将底层硬件特性（CPU 缓存、流水线分支预测、向量指令集）与高维软件数据结构（MergeTree、列数组）深度结合的底层教案。
 :::
 
 ## 1. 设计初衷：为什么分析场景要快 1000 倍？
@@ -165,7 +165,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph RowStore ["MySQL 行存物理布局 (数据交错在一行)']"]
+  subgraph RowStore ["MySQL 行存物理布局 (数据交错在一行)"]
     Row1["Row 1: (ID_1 | User_1 | Revenue_1"]
     Row2["Row 2: (ID_2 | User_2 | Revenue_2"]
     Row3["Row 3: (ID_3 | User_3 | Revenue_3"]
@@ -175,7 +175,7 @@ graph TB
     Row2 --> MemoryRow
   end
 
-  subgraph ColumnStore ["ClickHouse 列存物理布局 (单独字段成 bin)']"]
+  subgraph ColumnStore ["ClickHouse 列存物理布局 (单独字段成 bin)"]
     Col_ID["id.bin: (ID_1, ID_2, ID_3"]
     Col_User["user.bin: (User_1, User_2, User_3"]
     Col_Revenue["revenue.bin: (Rev_1, Rev_2, Rev_3"]

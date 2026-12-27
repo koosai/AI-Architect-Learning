@@ -16,7 +16,7 @@ import QuizCard from '@site/src/components/QuizCard';
 
 <ChapterMeta
   time="约 2.5 小时"
-  prereqs={[{label: 'M9L10 Agent 评估', href: '../agent-architectures/agent-evaluation'}, {label: 'M10L1 成本翻倍', href: './why-multi-agent'}, {label: 'M1L11 可观测', href: '../foundations/observability'}]}
+  prereqs={[{label: 'M9L10 Agent 评估', href: '../agent-architectures/agent-evaluation'}, {label: 'M10L1 成本翻倍', href: './why-multi-agent'}, {label: 'M1L12 可观测', href: '../foundations/observability'}]}
   outcome="能给多 Agent 系统做可观测（追踪每步）、控成本（限预算/选最简）、隔离错误（一个 Agent 坏不污染全链），理解多 Agent 运维难度远超单 Agent。"
   howToUse="先看“出问题不知道哪一步坏的”，再学三大运维支柱，最后做追踪+成本+错误隔离 lab。"
 />
@@ -38,13 +38,13 @@ import QuizCard from '@site/src/components/QuizCard';
 
 ### 基础：分布式追踪——看清每一步
 
-<GlossaryTerm term="Distributed Tracing (Multi-Agent)" definition="多 Agent 分布式追踪：用统一的 trace id 串起一次任务里所有 Agent 的每一步调用（谁、做了什么、输入输出、耗时、花了多少 token），形成可视的完整链路，便于定位是哪个 Agent 哪一步出了问题。">分布式追踪（tracing）</GlossaryTerm>：用一个统一的 trace id，把一次任务里**所有 Agent 的每一步**都记录并串起来——谁、做了什么、输入输出、耗时、花了多少 token。出问题时能一眼看到是哪个 Agent 哪一步坏的。这就是 [M1L11 可观测](../foundations/observability)、[M6L7 分布式追踪](../cloud-enterprise-industrial/observability-advanced) 在多 Agent 的直接应用——**多 Agent 就是一个分布式系统，可观测的老办法全适用**。没有追踪，多 Agent 就是个黑盒，根本没法运营。
+<GlossaryTerm term="Distributed Tracing (Multi-Agent)" definition="多 Agent 分布式追踪：用统一的 trace id 串起一次任务里所有 Agent 的每一步调用（谁、做了什么、输入输出、耗时、花了多少 token），形成可视的完整链路，便于定位是哪个 Agent 哪一步出了问题。">分布式追踪（tracing）</GlossaryTerm>：用一个统一的 trace id，把一次任务里**所有 Agent 的每一步**都记录并串起来——谁、做了什么、输入输出、耗时、花了多少 token。出问题时能一眼看到是哪个 Agent 哪一步坏的。这就是 [M1L12 可观测](../foundations/observability)、[M6L7 分布式追踪](../cloud-enterprise-industrial/observability-advanced) 在多 Agent 的直接应用——**多 Agent 就是一个分布式系统，可观测的老办法全适用**。没有追踪，多 Agent 就是个黑盒，根本没法运营。
 
 ### 进阶：成本归因与预算控制
 
 - <GlossaryTerm term="Cost Attribution" definition="成本归因：把多 Agent 系统的总 token/调用成本拆解到每个 Agent、每一步，看清钱花在哪、哪个 Agent 最贵、是否值得，便于优化。">成本归因（cost attribution）</GlossaryTerm>：把总成本拆到每个 Agent、每一步——看清哪个 Agent 最烧钱、是否值得，才能优化（[呼应 M7L5 成本、M9L4 预算](../llm-systems/llm-api-cost-latency)）。
 - **全局预算**：给整个多 Agent 任务设总预算上限（总 token/总调用/总时间），超了就停——单个 Agent 的[停止条件（M9L4）](../agent-architectures/stopping-budget) 不够，多 Agent 要进行 <GlossaryTerm term="Global Budget" definition="全局预算：多智能体协作链条中的最高开销或步骤配额。一旦累积消耗（包括各子智能体的 Token 或 API 调用总成本）超过全局预设阀值，则自动触发熔断。">全局预算 (Global Budget)</GlossaryTerm>，否则几个 Agent 各自不超、合起来爆炸。
-- **降本手段**：贵的 Agent 用强模型、便宜的用小模型（[M7L5 路由](../llm-systems/llm-api-cost-latency)）；能用单 Agent 的别用多 Agent（[M10L1 克制](./why-multi-agent)）；缓存可复用的中间结果（[M7L8 缓存](../llm-systems/llm-api-cost-latency)）。
+- **降本手段**：贵的 Agent 用强模型、便宜的用小模型（[M7L5 路由](../llm-systems/llm-api-cost-latency)）；能用单 Agent 的别用多 Agent（[M10L1 克制](./why-multi-agent)）；缓存可复用的中间结果（[M7L11 缓存](../llm-systems/llm-caching-resilience)）。
 
 ### 深入（选学）：错误隔离与传染防控
 
@@ -74,7 +74,7 @@ graph LR
 
     UserTask["外部请求 (TraceID = tr-999)"] --> SupervisorSpan["Supervisor Span (ID: sp-001)"]:::span
     
-    subgraph TracingChain ["分布式追踪 span 树']"]
+    subgraph TracingChain ["分布式追踪 span 树"]
         SupervisorSpan -->|"1. 派发研究"| ResearchSpan["Researcher Span (ID: sp-002)<br/>Cost: 0.05$ / Parent: sp-001"]:::span
         SupervisorSpan -->|"2. 派发编写"| WriterSpan["Writer Span (ID: sp-003)<br/>Cost: 0.12$ / Parent: sp-001"]:::span
         

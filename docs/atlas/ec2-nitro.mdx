@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 1 虚拟化、CPU 环与特权指令调度](../foundations/programming-systems-primer)、[Month 4 低阶设计与 I/O 穿透优化](../foundations/programming-systems-primer)、[Month 6 高可靠与企业级计算集群架构](../cloud-enterprise-industrial/capstone-cloud-native)。它代表了现代超大规模云服务商在面对物理极限与成本损耗时，如何通过软硬协同打破传统 x86 体系边界的经典范式。
+本案例横跨 [Month 1 虚拟化、CPU 环与特权指令调度](../foundations/programming-systems-primer)、低阶设计与 I/O 穿透优化、[Month 6 高可靠与企业级计算集群架构](../cloud-enterprise-industrial/capstone-cloud-native)。它代表了现代超大规模云服务商在面对物理极限与成本损耗时，如何通过软硬协同打破传统 x86 体系边界的经典范式。
 :::
 
 ## 1. 设计初衷：如何从根本上消灭 Dom0 虚拟化税？
@@ -152,7 +152,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph Traditional ["传统 KVM / Xen 虚拟化 (Dom0 蚕食)']"]
+  subgraph Traditional ["传统 KVM / Xen 虚拟化 (Dom0 蚕食)"]
     KvmHostOS["宿主机系统 (Dom0 / Host OS) <br> (网络交换机、EBS 加密、QEMU 外设模拟"]
     KvmVM1["虚拟机 1"]
     KvmVM2["虚拟机 2"]
@@ -165,7 +165,7 @@ graph TB
     style KvmHostOS fill:#ffcdd2,stroke:#c62828
   end
 
-  subgraph Nitro ["AWS Nitro 卸载架构 (硬件提速)']"]
+  subgraph Nitro ["AWS Nitro 卸载架构 (硬件提速)"]
     NitroCard["专用外置 Nitro Card ASIC 卡 <br> (硬件处理 VPC/EBS, 物理解密"]
     NitroVM1["虚拟机 1"]
     NitroVM2["虚拟机 2"]

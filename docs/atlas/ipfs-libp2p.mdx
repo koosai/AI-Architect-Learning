@@ -29,13 +29,13 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 加密哈希函数 (SHA-256) 与 Merkle Tree 校验](../foundations/programming-systems-primer)、[Month 4 去中心化 P2P 网络、Kademlia DHT (XOR 距离) 与 NAT 打洞](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 去中心化存储协议与 BitSwap 块调度 (Content-Addressed Web)](../cloud-enterprise-industrial/capstone-cloud-native)。它是 P2P 系统架构师与 Web3 基础设施专家研究去中心化网络拓扑与高性能分布式哈希表的标杆。
+本案例横跨 加密哈希函数 (SHA-256) 与 Merkle Tree 校验、去中心化 P2P 网络、Kademlia DHT (XOR 距离) 与 NAT 打洞、去中心化存储协议与 BitSwap 块调度 (Content-Addressed Web)。它是 P2P 系统架构师与 Web3 基础设施专家研究去中心化网络拓扑与高性能分布式哈希表的标杆。
 :::
 
 ## 1. 设计初衷：如何用 CID 内容寻址与 P2P 网络替代传统 HTTP 位置寻址？
 
 在传统 Web 架构（HTTP 协议）中，网络高度依赖于**中心化服务器位置寻址（Location-Based Addressing）**：
-1. **HTTP 单点瘫痪与 404 Not Found 崩溃**：当输入 `https://example.com/file.mp4` 时，DNS 域名解析到具体 IP。一旦响应服务器机房断电或公司倒闭，该 URL 永远变成 404；即便全网 1,000 个用户的电脑上都存着这份完全一模一样的 `file.mp4`，HTTP 协议也无法从身边设备获取。
+1. **单一源站不可用**：机房断电时，客户端可能连接失败或超时。HTTP 404 表示服务器没有找到对应表示或不愿披露其存在，不能推断资源永久消失。若只知道源站 URL，客户端也未必能发现其他设备上的副本。
 2. **中心化 CDN 带宽高昂与网络审查**：热门视频打卡或软件发布时，巨额流量打向中心机房，带来昂贵的 CDN 费用。
 3. **数据篡改无从验证**：下载的文件是否经过黑客中间人篡改，传统 HTTP 无法原生地从 URL 层面做密码学校验。
 
@@ -49,18 +49,18 @@ IPFS 与 Libp2p 的核心设计用意在于：**基于 <GlossaryTerm term="内�
 graph TD
   UserClient["IPFS 客户端 / Libp2p 节点"] -->|"1. 输入 CID (内容寻址)"| IPFSNode["IPFS Core Engine"]
   
-  subgraph DHTLookupPlane ["Kademlia DHT 发现平面 (XOR 距离)']"]
+  subgraph DHTLookupPlane ["Kademlia DHT 发现平面 (XOR 距离)"]
     IPFSNode -->|"2. FIND_PROVIDERS(CID)"| KadDHT["Libp2p Kademlia DHT (k-bucket 路由)"]
     KadDHT -->|"3. XOR 距离 d=NodeID ⊕ CID"| PeerNodes["找到最近的 20 个 Provider Peers"]
   end
 
-  subgraph BitSwapDataPlane ["BitSwap 去中心化数据块交换平面']"]
+  subgraph BitSwapDataPlane ["BitSwap 去中心化数据块交换平面"]
     PeerNodes -->|"4. 建立 Libp2p Stream (QUIC / Noise)"| PeerConnection["Libp2p Encrypted Session"]
     IPFSNode -->|"5. 发送 Wantlist('CID_Chunk_1, CID_Chunk_2')"| PeerConnection
     PeerConnection -->|"6. P2P 并行传输 256KB Chunks"| BitSwapEngine["BitSwap Block Exchange"]
   end
 
-  subgraph MerkleDAGAssemble ["Merkle DAG 组装与密码学验签']"]
+  subgraph MerkleDAGAssemble ["Merkle DAG 组装与密码学验签"]
     BitSwapEngine -->|"7. 校验 SHA-256 哈希"| MerkleAssemble["Merkle DAG Assembler"]
     MerkleAssemble -->|"8. 还原原始文件"| LocalFile["本地文件 (100% 密码学防篡改!)"]
   end

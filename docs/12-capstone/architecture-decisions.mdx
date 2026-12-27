@@ -85,7 +85,7 @@ graph TD
 
     CLI["CLI / Docs 宿主层"]:::app -->|"1. 推理与任务请求"| Gateway["网关层 (Model Gateway)"]:::gate
     
-    subgraph GatewayMiddleware ["网关横切关注点']"]
+    subgraph GatewayMiddleware ["网关横切关注点"]
         Gateway --> Guard["安全双向护栏"]
         Gateway --> CostMeter["成本计量与限额"]
     end

@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 生产者-消费者解耦与长轮询架构](../foundations/programming-systems-primer)、[Month 4 拓扑排序与有向无环图 (DAG) 调度](../foundations/programming-systems-primer)、[Month 8 云原生 CI/CD 自动化流水线](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何在大规模企业私有云与混合云中设计高可靠、弹性扩缩容、安全隔离的自动化构建平台的经典范例。
+本案例横跨 生产者-消费者解耦与长轮询架构（[相关基础课](../data-cache-queue/message-queues)）、拓扑排序与有向无环图 (DAG) 调度、云原生 CI/CD 自动化流水线（[相关基础课](../cloud-enterprise-industrial/cicd-pipelines)）。它是系统架构师研究如何在大规模企业私有云与混合云中设计高可靠、弹性扩缩容、安全隔离的自动化构建平台的经典范例。
 :::
 
 ## 1. 设计初衷：如何构建无主被动拉取的高并发 CI/CD 管道？
@@ -66,7 +66,7 @@ graph TD
   goals={[
     '防火墙穿透安全性：基于 HTTPS 客户端长轮询，无需开放服务端入站端口，天然适配私有云与跨网段节点。',
     'DAG 拓扑极速调度：通过 `needs` 依赖图拆除 Stage 封锁，实现流水线并发耗时最小化。',
-    '产物与缓存分离：通过 <GlossaryTerm term="Artifacts (构建产物)" definition="Artifacts：GitLab CI 中用于在同一流水线 (Pipeline) 的不同 Job 之间传递编译结果的物理文件压缩包 (如 jar/bin)。执行完成后自动上传至对象存储，供后续依赖 Job 下载。">Artifacts</GlossaryTerm> 传递构建结果，通过 <GlossaryTerm term="Cache (构建缓存)" definition="Cache：GitLab CI 中用于在同一分支的不同次流水线运行之间复用依赖库 (如 node_modules, maven local repo) 的缓存包。旨在加速后续 Pipeline 的编译速度。">Cache</GlossaryTerm> 复用依赖库。',
+    '产物与缓存分离：通过 Artifacts 传递构建结果，通过 Cache 复用依赖库。',
     'K8s 动态自动扩缩容：当构建任务积压时，通过 K8s Executor 动态创建 Pod 节点，任务完成后自动销毁释放集群资源。'
   ]}
   constraints={[
@@ -167,7 +167,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph StageBarrier ["传统 Stage 屏障调度 (受限最慢 Job)']"]
+  subgraph StageBarrier ["传统 Stage 屏障调度 (受限最慢 Job)"]
     BuildApp1["Build App (耗时 10 分钟)"]
     BuildDocs1["Build Docs (耗时 1 分钟)"]
     
@@ -181,7 +181,7 @@ graph TB
     style Barrier1 fill:#ffcdd2,stroke:#c62828
   end
 
-  subgraph DAGScheduling ["GitLab CI DAG 拓扑调度 (needs 关键字)']"]
+  subgraph DAGScheduling ["GitLab CI DAG 拓扑调度 (needs 关键字)"]
     BuildApp2["Build App (耗时 10 分钟)"]
     BuildDocs2["Build Docs (耗时 1 分钟)"]
     
@@ -285,7 +285,7 @@ timeline
     {
       name: 'DAG 拓扑调度 (`needs:`) + Docker in Docker (dind) 隔离策略',
       scores: [5, 3, 5, 2, 4],
-      note: '通过 `needs` 彻底消灭 Stage 等待屏障，构建极快；使用 dind 提供完全独立的物理容器守护进程，绝对安全。但缺点是 dind 无法直接复用宿主机 Docker 缓存，且 YAML 配置较复杂。',
+      note: 'needs 让依赖已满足的任务提前运行。DinD 使用单独的 Docker 守护进程，仍可能共享宿主内核。采用特权模式时需评估权限和运行器隔离，并单独配置缓存。',
       whenToUse: '注重极速构建反馈、多租户混合构建、对安全隔离有极高要求的现代化团队。'
     },
     {

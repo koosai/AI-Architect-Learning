@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 5 CAP 定理与分布式共识](../foundations/programming-systems-primer)、[Month 6 无中心化哈希环分发](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解去中心化系统如何在大规模异构网络中防范单点失效、通过柔性可调一致性实现读写吞吐最大化折中的经典模型。
+本案例横跨 CAP 定理与分布式共识（[相关基础课](../core-components/consensus-coordination)）、[Month 6 无中心化哈希环分发](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师理解去中心化系统如何在大规模异构网络中防范单点失效、通过柔性可调一致性实现读写吞吐最大化折中的经典模型。
 :::
 
 ## 1. 设计初衷：如何构建永不掉线的海量写数据库？
@@ -41,7 +41,7 @@ import PyRunner from '@site/src/components/PyRunner';
 
 Cassandra 的核心设计用意在于：消灭一切“特权主节点”，构建完全对等的 P2P <GlossaryTerm term="无主架构 (Leaderless)" definition="无主架构 (Leaderless)：分布式副本复制拓扑的一种模式。与 Paxos 或 Raft 有明确主节点 (Leader) 的结构不同，无主架构中的任何物理节点都可以是对等的，皆可接收客户端的写入或读取请求并并发分发给其余副本节点，避免了主节点单点写瓶颈与失效挂机。">**无主架构**</GlossaryTerm>环形集群，配合去中心化的 <GlossaryTerm term="Gossip 协议 (Gossip)" definition="Gossip 协议：分布式谣言传播成员协议。一种点对点对等网络中实现节点发现和成员状态同步的去中心化通信协议。节点以固定频率随机选择集群中的部分节点交换状态信息，使得任何新节点的加入、离线或心跳异常能在 O(log N) 的时间内收敛广播至全球整个网络。">**Gossip 协议**</GlossaryTerm>进行拓扑发现与心跳监测。
 - **任何节点皆可写**：客户端可以将写入请求投递给集群中任意物理节点（称为协调者 Coordinator）。协调者根据 Hash 环规则自动计算出负责该数据的多个副本节点，并并发推送。
-- **可调一致性法则**：写入响应只需满足 $W$ 个节点确认；读取只需比对 $R$ 个节点的数据。只要满足公式 $W + R > N$（$N$ 为副本因子），系统即表现为强一致性，并在读取发生版本分歧时触发 <GlossaryTerm term="读修复 (Read Repair)" definition="读修复：Cassandra 在读取时如果发现多个副本返回的版本 (时间戳) 不一致，协调者在将最新数据返回给客户端的同时，会自动在后台启动异步写任务，将最新数据覆盖重播给落后的慢节点，实现最终一致。">**读修复（Read Repair）**</GlossaryTerm>对齐旧数据，否则为最终一致性。通过控制写成功和读核对的节点配额，架构师可在极速极低延迟与强一致性数据保鲜度之间自由调整 <GlossaryTerm term="可调一致性 (Tunable)" definition="可调一致性 (Tunable Consistency)：在 Dynamo 式无主分布式系统中，写操作成功所需的最少节点数 W 与读操作必须核对的最少节点数 R 可由客户端在发起请求时在线动态调整，用以在强一致性 (W+R>N) 与极致可用低延迟之间做弹性权衡。">**可调一致性**</GlossaryTerm>。
+- **可调一致性**：在固定的 N 个副本中等待 W 个写确认和 R 个读响应。若 W + R > N，两个集合必有交集。
 
 ```mermaid
 graph TD
@@ -72,7 +72,7 @@ graph TD
     '暗示切换（Hinted Handoff）：若写操作时某副本离线，协调者本地暂存 Hint，待该副本上线后重播更新。'
   ]}
   constraints={[
-    '读时延受限于最慢响应节点：在强一致 QUORUM 读下，系统必须等待多数派节点返回最新值，任何长尾网络延迟（Noisy Neighbor）都会拉长查询 TTFB。',
+    '读时延取决于满足一致性级别所需的响应。QUORUM 需要多数副本响应，慢节点可能增加尾延迟。',
     '没有真正的多表分布式事务：Cassandra 不支持跨行/跨表的外键约束和两阶段提交事务，业务必须在应用层做逆向工程与防重控制。'
   ]}
   firstStep="剖析 Dynamo 一致性哈希环的数据分发边界；分析 W+R>N 一致性重叠数学公式；用 Python 编写可调一致性与读修复后台对齐仿真器。"
@@ -215,7 +215,7 @@ graph TD
     WriteReplica -.->|无重叠：可能读到老值| ReadReplica
   end
 
-  subgraph StrongConsistency["强一致性 (W + R > N)"]
+  subgraph StrongConsistency["读写相交 (W + R > N)"]
     WriteReplicaS["写入成功节点 (W = 2)"]
     ReadReplicaS["读取比对节点 (R = 2)"]
     RingAreaS["N = 3 物理环"]
@@ -224,7 +224,7 @@ graph TD
   end
 ```
 
-如上图所示，当 $W + R > N$ 时，写入的“多数派（Quorum）”与读取的“多数派”在数学物理上必然至少产生一个重叠交集节点。协调者通过比对该交集节点上的写入时间戳，就能确保 100% 过滤掉旧值，输出最新的强一致数据。
+本例中，读写都需要 3 个副本中的 2 个，因此读集合至少包含一个确认过写入的副本。假设写入成功、没有并发写入且版本顺序可靠，协调者可比较版本并选取新值。交集本身不能解决时间戳偏差，也不能将普通读写升级为线性一致的条件更新。
 
 ---
 
@@ -285,7 +285,7 @@ timeline
     <div style={{ padding: '20px', background: '#e8f5e9', border: '1px solid #2e7d32', borderRadius: '8px', height: '100%', color: '#333' }}>
       <strong>Cassandra 无主可调复制</strong>
       <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>
-        任意节点都是 Coordinator 且可处理写入。即使多个节点掉线，只要 CL 设为 ONE，依然能保证写入成功。允许根据业务公式灵活权衡强一致与最高吞吐。
+        任意可达节点都可以担任协调者。当一致性级别为 ONE 时，仍需至少一个符合条件的副本成功确认写入。
       </p>
     </div>
   }
@@ -478,7 +478,7 @@ assert coord.read("user_profile", cl="ONE") == ("v1", 100)
 nodes[0].is_online = True
 nodes[1].is_online = True
 
-# 6. 执行强一致读：CL = QUORUM。此时会核对 2 个节点，自动发现 Node_3 的过期，并触发 Read Repair
+# 6. 执行法定人数读：CL = QUORUM。此时会核对 2 个节点，自动发现 Node_3 的过期，并触发 Read Repair
 assert coord.read("user_profile", cl="QUORUM") == ("v2", 200)
 print("[Gate] 单副本与法定人数读对比验证成功")
 `}
@@ -493,15 +493,15 @@ print("[Gate] 单副本与法定人数读对比验证成功")
 <QuizCard
   questions={[
     {
-      q: '在 Cassandra 分布式数据库中，如果副本因子 N=3，写入一致性级别设为 QUORUM，读取一致性级别设为 QUORUM，该系统是否能保证强一致性（即一定能读到最新写入的数据）？为什么？',
+      q: '固定三个副本，读和写都使用 QUORUM。为什么至少有一个读响应来自确认过该次写入的副本？',
       options: [
-        'A. 不能，因为无主架构只能保证弱一致性，不可能保证强一致',
-        'B. 能，因为 W + R = 2 + 2 = 4 > 3 (N)，写多数派和读多数派在物理节点上必然产生重叠交集。协调者通过核对交集节点的时间戳即可过滤掉旧值返回最新数据',
-        'C. 能，因为一旦写入一致性设为 QUORUM，所有的节点都会物理锁死不准读取',
-        'D. 不能，因为三副本下任何节点的网络分区都会导致整个集群彻底瘫痪'
+        'A. 所有请求都经由同一个协调节点处理。',
+        'B. 两组各含两个副本，必有共同成员。',
+        'C. 写入前所有副本必须先取得全局锁。',
+        'D. 每次读都要等全部三个副本响应。'
       ],
       answer: 1,
-      explain: '满足 W + R > N 公式是实现强一致性的基础。两节点写的 Quorum 与两节点读的 Quorum 必然在 3 节点环中至少重叠一个节点，协调者比对该重叠节点的最新时间戳即可输出最新值，保证了强一致。'
+      explain: 'W + R = 4，大于 N = 3。两组副本至少重合一个。这个集合性质不能单独保证线性一致性，尤其要考虑并发写、部分写入和时间戳偏差。'
     },
     {
       q: 'Cassandra 在读取过程中，如果发现某些副本节点返回的数据版本（时间戳）滞后于最新版本，系统会如何处理该不一致？',

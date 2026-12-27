@@ -44,7 +44,7 @@ L1 里报名记录我们随手存成一个大列表。现在产品要两个功�
 
 ```mermaid
 flowchart TD
-  subgraph Entities ["实体与关系模型']"]
+  subgraph Entities ["实体与关系模型"]
     U["用户实体 (Users)<br/>PK: user_id (str)"]
     E["活动实体 (Events)<br/>PK: event_id (str)"]
     
@@ -70,13 +70,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  subgraph NormalizedQuery ["规范化单表查询模式 (Normalized Scan - No Index)']"]
+  subgraph NormalizedQuery ["规范化单表查询模式 (Normalized Scan - No Index)"]
     direction TB
     Req1["查询 Event = e1 的所有用户"] --> Scan["全表扫描 (遍历 Signups 列表)"]
     Scan -->|"O(N) 复杂度"| Res1["匹配结果: (ada, bob"]
   end
 
-  subgraph IndexedQuery ["反规范化双向索引模式 (Indexed Lookup - O(1))']"]
+  subgraph IndexedQuery ["反规范化双向索引模式 (Indexed Lookup - O(1))"]
     direction TB
     Req2["查询 Event = e1 的所有用户"] --> Match1["直接命中哈希索引: by_event('e1'"]
     Req3["查询 User = ada 的所有活动"] --> Match2["直接命中哈希索引: by_user('ada'"]

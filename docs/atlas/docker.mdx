@@ -232,7 +232,7 @@ graph TD
     *   当启动一个容器时，Docker 会在 `/sys/fs/cgroup/cpu/docker/` 和 `/sys/fs/cgroup/memory/docker/` 下自动创建一个以容器 ID 命名的子目录。
 2.  **硬性限额写入**：
     *   **限制内存**：Docker 直接将 512MB 限制转换为 `536870912` 字节，写入该子目录下的 `memory.limit_in_bytes` 文件中。一旦容器内所有进程使用的物理内存之和超过此阈值，内核便会无情触发 OOM，将其 PID 1 杀掉自救。
-    *   **限制 CPU**：通过向 `cpu.cfs_quota_us`（配额时长）和 `cpu.cfs_period_us`（时间周期，通常是 100ms）写入比例值来卡死容器在一个 CPU 周期内的最大可用算力，避免争抢。
+    * **限制 CPU**：cgroup v1 使用 `cpu.cfs_quota_us` 和 `cpu.cfs_period_us`，v2 在 `cpu.max` 中写入配额和周期。例如 `200000 100000` 表示每 100 毫秒最多使用 200 毫秒 CPU 时间，相当于平均两个逻辑核的算力。
 
 ```mermaid
 graph TD

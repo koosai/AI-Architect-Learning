@@ -103,21 +103,21 @@ graph LR
 
 ```mermaid
 graph TB
-  subgraph UserDevice ["用户端']"]
+  subgraph UserDevice ["用户端"]
     ClientApp["Slack Client (Electron / Mobile)"]
   end
 
-  subgraph GatewayPlane ["边缘长连接与缓存网关平面']"]
+  subgraph GatewayPlane ["边缘长连接与缓存网关平面"]
     FlannelProxy["Flannel 边缘缓存代理 (Go)"]
     WSGateway["WebSocket 消息网关服务"]
   end
 
-  subgraph LogicPlane ["核心业务平原']"]
+  subgraph LogicPlane ["核心业务平原"]
     PHPApp["PHP 业务核心服务"]
     JobQueue["异步任务调度集群 (Celery / Kafka)"]
   end
 
-  subgraph DataPlane ["多租户分片存储平面']"]
+  subgraph DataPlane ["多租户分片存储平面"]
     VitessRouter["Vitess 分片路由代理"]
     MySQLShard1[("MySQL 分片 1 (Workspace A-M)")]
     MySQLShard2[("MySQL 分片 2 (Workspace N-Z)")]

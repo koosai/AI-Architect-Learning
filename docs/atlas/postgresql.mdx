@@ -166,7 +166,7 @@ graph TB
   Client["客户端 SDK / PgBouncer"]:::client -->|"1. 连接请求"| Postmaster["Postmaster 主守护进程"]:::process
   Postmaster -->|"2. Fork 派生进程服务连接"| BackendProc["Backend Process (服务进程)"]:::process
 
-  subgraph SystemMemory ["PostgreSQL 共享内存与进程拓扑']"]
+  subgraph SystemMemory ["PostgreSQL 共享内存与进程拓扑"]
     BackendProc -->|"3. 查询与修改缓冲区"| SharedBuffers["Shared Buffers (共享缓冲池)"]:::mem
     BackendProc -->|"4. 写入事务日志"| WALBuffers["WAL Buffers (WAL 缓冲区)"]:::mem
     
@@ -175,7 +175,7 @@ graph TB
     Autovacuum["Autovacuum 后台进程"]:::process -->|"7. 物理清扫死亡元组"| SharedBuffers
   end
 
-  subgraph PhysicalDisk ["磁盘存储空间']"]
+  subgraph PhysicalDisk ["磁盘存储空间"]
     WALFiles[("WAL Log Logs (预写日志)")]:::disk
     HeapFiles[("Heap Files & Index (堆表与索引文件)")]:::disk
   end
@@ -257,7 +257,7 @@ sequenceDiagram
 由于追加写 MVCC 机制，被删除或更新后的历史 Tuple 版本（Dead Tuples）会物理残留在页面中，造成“表膨胀（Bloat）”。PostgreSQL 依靠 <GlossaryTerm term="Vacuum" definition="PostgreSQL 特有的垃圾回收与空间压实机制。由于 MVCC 采用追加写，更新和删除会在堆中留存大量死亡元组，Vacuum 负责扫描并清理这些死亡元组，释放空闲空间供新数据写入，并防止事务ID环绕（Wrapround）风险。">Vacuum</GlossaryTerm> 机制进行空间释放与管理：
 1.  **死亡元组清理**：`VACUUM` 进程扫描堆页面，清除被删除的 Dead Tuples，并更新槽页（Slotted Page）的行指针（Line Pointers），释放的空间在页面内部标记为 Free Space 供后续的 INSERT 写入复用，但默认**不会**把空间还给操作系统。
 2.  **Autovacuum 自动化触发**：由于手动执行大表的 VACUUM 会带来高昂的 I/O 损耗，内核集成了 Autovacuum 守护进程。当堆表中的死亡元组比例超过设定的阈值（例如 `autovacuum_vacuum_scale_factor = 0.2`，即 20% 数据发生变更）时，系统自动在后台静默触发清理。
-3.  **防止 ID 环绕 (Transaction ID Wrapround)**：PG 的事务 ID 是 32 位无符号整数，最大约为 40 亿。如果事务 ID 溢出重归为 0，旧事务提交的数据会突然因为“未来版本”而全部不可见，造成灾难性数据丢失。Autovacuum 负有强制启动 Freeze 清理的职责，将过旧元组的 xmin 改为特殊的 `FrozenTransactionId`（代表物理上永远可见），确保 ID 环绕永不发生。
+3. **防止事务 ID 环绕**：PostgreSQL 的普通事务 ID 为 32 位。VACUUM 会冻结足够老的元组，使其插入事务对未来快照可见，删除可见性仍需单独判断。9.4 以前冻结会将 xmin 改写为 FrozenTransactionId，从 9.4 起通常设置冻结标志并保留原始 xmin。仍需监控冻结进度。
 
 ```mermaid
 graph TD

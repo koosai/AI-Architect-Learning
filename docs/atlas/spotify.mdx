@@ -29,7 +29,7 @@ import PyRunner from '@site/src/components/PyRunner';
 />
 
 :::info 对应课程概念
-本案例横跨 [Month 2 组织架构与微服务边界划分](../foundations/programming-systems-primer)、[Month 5 低延迟流式音频分发与 CDN 缓存](../cloud-enterprise-industrial/capstone-cloud-native)、[Month 8 推荐算法的多路召回与声学特征提取](../cloud-enterprise-industrial/capstone-cloud-native)。它是系统架构师研究如何将团队组织范式（Squad）与微服务自治解耦、以及如何构建多模态融合 AI 推荐系统的标杆教案。
+本案例横跨 组织架构与微服务边界划分（[相关基础课](../foundations/modules-and-contracts)）、低延迟流式音频分发与 CDN 缓存（[相关基础课](../core-components/reverse-proxy-cdn)）、推荐算法的多路召回与声学特征提取。它是系统架构师研究如何将团队组织范式（Squad）与微服务自治解耦、以及如何构建多模态融合 AI 推荐系统的标杆教案。
 :::
 
 ## 1. 设计初衷：如何支撑上亿曲库的无缝播放与每周个性化“发现”？
@@ -53,7 +53,7 @@ graph TD
   
   CDNProxy <--->|"2. 16KB 块级预加载 (首帧 < 100ms)"| AudioStorage["GCS 音频块存储 (Ogg Vorbis / 320kbps)"]
   
-  subgraph DiscoverWeeklyPipeline ["Discover Weekly 推荐引擎 (每周离线计算)']"]
+  subgraph DiscoverWeeklyPipeline ["Discover Weekly 推荐引擎 (每周离线计算)"]
     PlaylistsData["数亿用户歌单 & 播放行为"] -->|"3a. 协同过滤"| ALSModel["Implicit ALS 矩阵分解"]
     MusicBlogs["网络乐评 & 歌单描述文本"] -->|"3b. 文本 NLP 向量化"| Word2VecNLP["NLP 歌单语义嵌入"]
     RawAudioWave["原始 Ogg 音频波形"] -->|"3c. 频谱图 CNN 分析"| AudioCNN["CNN 声学特征提取 (拍子/调性)"]
@@ -171,7 +171,7 @@ graph TB
 
 ```mermaid
 graph TB
-  subgraph Model1 ["1. 协同过滤 (Collaborative Filtering)']"]
+  subgraph Model1 ["1. 协同过滤 (Collaborative Filtering)"]
     UserMatrix["用户-歌曲 播放行为矩阵"]
     ALS["Implicit ALS 矩阵分解"]
     VecBehavior["行为隐藏向量 (Behavior Vector)"]
@@ -179,7 +179,7 @@ graph TB
     UserMatrix --> ALS --> VecBehavior
   end
 
-  subgraph Model2 ["2. 文本 NLP (Natural Language Processing)']"]
+  subgraph Model2 ["2. 文本 NLP (Natural Language Processing)"]
     WebScrape["抓取网络乐评 & 歌单名 (如 'chill evening')"]
     WordEmbedding["Word2Vec 词向量表"]
     VecText["语义风格向量 (Style Vector)"]
@@ -187,7 +187,7 @@ graph TB
     WebScrape --> WordEmbedding --> VecText
   end
 
-  subgraph Model3 ["3. 原始音频 CNN (Audio Analysis)']"]
+  subgraph Model3 ["3. 原始音频 CNN (Audio Analysis)"]
     RawAudio["原始 Ogg 音频波形"]
     MelSpectrogram["转换成梅尔频谱图 (Mel-Spectrogram)"]
     CNNLayer["卷积神经网络 (提取 Tempo, Key, Timbre)"]
