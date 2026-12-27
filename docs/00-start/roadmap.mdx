@@ -6,7 +6,7 @@ description: 系统设计、设计模式与 AI 架构的完整课程地图。
 
 # 12个月路线
 
-这条路线按“先能建小系统，再能设计大系统，最后能设计 AI 系统”的顺序展开。X 文章中的 8 周 freshers roadmap 被吸收为 Month 2 的桥梁内容，但本项目不会停在 placement-ready；最终目标是能形成 AI Architect 作品集。
+前 6 个月从小型服务学到分布式系统和云原生交付，后 6 个月学习模型、检索、Agent 与生产治理，最后交付一个架构学习助手。
 
 ## 阶段一：工程与系统设计底座
 
@@ -15,20 +15,20 @@ description: 系统设计、设计模式与 AI 架构的完整课程地图。
 | Month 1 | 编程与工程基础 | Mini service + tests |
 | Month 2 | Freshers System Design Bridge | Chat app HLD/LLD diagram |
 | Month 3 | 数据、缓存、队列 | URL shortener + mini feed lab |
-| Month 4 | 设计原则与 LLD | Parking lot / rate limiter code |
-| Month 5 | 系统设计核心组件 | E-commerce API architecture review |
-| Month 6 | 云原生、企业与工业软件 | IoT telemetry pipeline design |
+| Month 4 | 设计原则与 LLD | 停车场、电梯与可扩展支付或通知实现 |
+| Month 5 | 系统设计核心组件 | 分布式组件实现与可靠性设计 |
+| Month 6 | 云原生、企业与工业软件 | 云原生交付与运维方案 |
 
 ## 阶段二：AI Architect 核心能力
 
 | 月份 | 主题 | 产出 |
 |---|---|---|
-| Month 7 | LLM 基础与模型系统 | Local vs cloud model decision memo |
-| Month 8 | RAG 与知识系统 | Local-first RAG pipeline |
-| Month 9 | Agent 架构 | Tool-calling architecture assistant |
-| Month 10 | Multi-Agent 与协议 | Supervisor + specialist agents design |
-| Month 11 | 生产级 AI 平台 | Risk review + evaluation harness |
-| Month 12 | Capstone | AI Architect Portfolio System |
+| Month 7 | LLM 基础与模型系统 | LLM 采样、预算与评测实验 |
+| Month 8 | RAG 与知识系统 | 混合检索、重排与增量索引实验 |
+| Month 9 | Agent 架构 | 受控 Agent 循环与工具注册表 |
+| Month 10 | Multi-Agent 与协议 | Supervisor 编排与角色权限设计 |
+| Month 11 | 生产级 AI 平台 | 推理网关发布条件与风险评审 |
+| Month 12 | Capstone | 架构学习助手与作品集 |
 
 ## 当前已展开的深度章节
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ## 每月固定训练
 
-- **Architect Speaking Drill**：30-45 分钟限时讲解。必须先澄清需求，再画图，再估算，再讨论 trade-off。
+- **Architect Speaking Drill**：用 30–45 分钟澄清需求、估算容量、画图、深入关键路径并讨论取舍。
 - **Design Review Note**：用一页文档写清楚方案、风险、备选方案和未解决问题。
 - **Code Evidence**：每月至少有一个可运行代码片段或实验。
 - **Source Log**：记录本月读过的外部资料，以及它解决了什么问题。
@@ -71,6 +71,6 @@ flowchart LR
 
 ## 不采用的路线
 
-- 不做 8 周速成。速成可以通过面试题，但难以建立 AI Architect 所需的工程判断。
+- 以每月的交付物检查学习进展，面试题可以作为补充练习。
 - 不把 AI 章节写成模型 API 调用手册。模型只是系统的一部分。
 - 不用大量摘抄替代原创讲解。外部仓库会作为来源和延伸阅读，而不是正文搬运。

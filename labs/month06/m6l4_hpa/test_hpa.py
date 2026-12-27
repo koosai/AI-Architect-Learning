@@ -6,13 +6,14 @@ import math
 
 def desired_replicas(current, metric, target, tol=0.1, lo=1, hi=10):
     ratio = metric / target
-    if abs(ratio - 1) <= tol:
-        return current                       # 容忍带内不抖动
-    want = math.ceil(current * ratio)
+    want = current if abs(metric - target) <= tol * target else math.ceil(current * ratio)
     return max(lo, min(hi, want))            # 上下限封顶
 
 
 def run():
+    assert desired_replicas(4, 55, 50) == 4
+    assert desired_replicas(4, 56, 50) == 5
+    assert desired_replicas(12, 50, 50, hi=10) == 10
     assert desired_replicas(2, metric=80, target=50) == 4    # ceil(2*1.6)=4
     assert desired_replicas(4, metric=25, target=50) == 2    # ceil(4*0.5)=2
     assert desired_replicas(2, metric=52, target=50) == 2    # 容忍带内（4%）不动

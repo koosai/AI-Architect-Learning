@@ -39,19 +39,19 @@ RAG 评测的第一要务：**把"对不对"拆成可定位的多个维度**，�
 ### 基础：检索质量指标
 
 衡量“有没有找对证据”（[呼应 M8L3 召回率](./vector-search)）：
-- <GlossaryTerm term="Context Recall" definition="上下文召回率：回答所需的相关证据，有多少被检索到了。低召回意味着“没找到”，要改分块/embedding/混合检索/查询改写。">上下文召回率（recall）</GlossaryTerm>：该找到的相关证据，找到了多少。低 = 漏检（[改检索侧 M8L4/L5/L7](./chunking)）。
-- <GlossaryTerm term="Context Precision" definition="上下文精确率：检索回来的内容里，有多少是真正相关的。低精确率意味着噪声多，会干扰生成、浪费上下文，要改重排/过滤。">上下文精确率（precision）</GlossaryTerm>：检索回来的里，真正相关的占多少。低 = 噪声多（[改重排 M8L6](./reranking)）。
+- <GlossaryTerm term="Context Recall" definition="本课实验按证据 ID 计算召回率。Ragas 的 LLM 版本按参考答案中得到检索上下文支持的断言占比打分。">上下文召回率（recall）</GlossaryTerm>：该找到的证据找到了多少？低分时，也要检查参考答案或标注是否可靠。
+- <GlossaryTerm term="Context Precision" definition="Ragas 的排名指标。对每个相关片段所在的位置 k，计算前 k 项的精确率，再对这些位置取平均。">上下文精确率（precision）</GlossaryTerm>：相关片段是否排在前面？假设只返回一条相关和一条无关片段，相关片段排第一得 1，排第二得 0.5。两种顺序的 Precision@2 都是 0.5。参见 Ragas 的[精确率定义](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/)和[召回率定义](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/)。
 
 ### 进阶：生成质量指标
 
 衡量“有没有用好证据”：
-- <GlossaryTerm term="Faithfulness" definition="忠实度：答案中的每个说法是否都能由检索到的证据支撑（没有编造、没有超出证据）。低忠实度 = 模型在幻觉或无视证据。">忠实度（faithfulness）</GlossaryTerm>：答案的每句话是否都有证据支撑、没编造。低 = 模型幻觉/无视证据（[改 grounding prompt/换模型 M8L8](./rag-generation)）。
+- <GlossaryTerm term="Faithfulness" definition="忠实度衡量回答中的断言有多少得到检索上下文支持。">忠实度（faithfulness）</GlossaryTerm>：例如证据只写了“支持退款”，回答却承诺“当天到账”，后半句就缺乏支持。即使回答完全忠于证据，证据本身也可能过时。
 - <GlossaryTerm term="Answer Relevance" definition="答案相关性：答案是否切题地回应了用户的问题（而非答非所问或答了无关的内容）。低 = 答非所问，可能是 prompt 或问题理解问题。">答案相关性（answer relevance）</GlossaryTerm>：答案是否切题地回答了问题。低 = 答非所问。
 - 这套“检索 + 生成”分维度的框架，正是 <GlossaryTerm term="RAGAS" definition="RAGAS：一个 RAG 评测框架，把质量拆成忠实度、答案相关性、上下文精确率、上下文召回率等维度，让你定位问题出在检索还是生成。">RAGAS</GlossaryTerm> 等 RAG 评测框架的核心思路。
 
 ### 深入（选学）：用评测驱动 RAG 优化
 
-- **定位 → 对症**：评测各维度的得分组合直接指向修法。召回低→检索侧；精确率低→重排/过滤；忠实度低→生成侧（grounding/模型）；答案相关性低→prompt/查询理解。**这是 RAG 工程最重要的方法论**——先量化定位，再针对性优化，而非盲目堆技术。
+- **从分数提出假设**：召回低先查漏检，排序差检查重排，忠实度低核对证据与回答，相关性低检查问题理解。固定同一问题，换入人工核准的证据再生成一次，对比结果，帮助区分检索与生成问题。
 - **建评测集**：和 [M7L10](../llm-systems/llm-evaluation) 一样，要有代表性的（问题 + 期望证据 + 期望答案）评测集，覆盖典型/边界/线上 bad case。建评测集是 RAG 项目的早期投资，不是事后补。
 - **自动评测**：检索指标可由“标注的相关文档”自动算；生成指标（忠实度/相关性）常用 <GlossaryTerm term="LLM-as-judge" definition="大模型裁判：使用大语言模型（如 GPT-4）代替人类评估者，对生成式任务的输出进行自动化打分或定性分析的技术，它能有效提高自动化评测的效率与覆盖率。">大模型裁判 (LLM-as-judge)</GlossaryTerm>（[M7L10](../llm-systems/llm-evaluation)）自动打分（注意其偏差）。
 - **回归 + CI**：改任何一环（分块/embedding/重排/prompt/模型）都跑评测对比基线，接 CI 门禁（[M6L6](../cloud-enterprise-industrial/cicd-pipelines)），结合软件交付可靠性的 <GlossaryTerm term="DORA" definition="DORA 指标：用于衡量软件交付团队效率和可靠性的四项核心指标。在 RAG 开发中，它启发我们通过评测 and CI 自动化保证检索系统的交付可靠性。">DORA 指标</GlossaryTerm>，防止“改好一处、退化一片”。
@@ -61,7 +61,7 @@ RAG 评测的第一要务：**把"对不对"拆成可定位的多个维度**，�
   title="RAG 评测：拆成检索与生成两类、定位到环节"
   source="Es et al. (2023), RAGAS；检索评测（recall/precision/MRR/nDCG）；M7L10 LLM 评测"
   href="https://arxiv.org/abs/2309.15217"
-  insight="RAG 是检索+生成的管道，评测必须拆维度：上下文召回/精确率衡量检索，忠实度/答案相关性衡量生成。各维度得分组合能定位错误出在哪一环，从而对症优化。RAGAS 等框架用 LLM-as-judge 自动化这些维度的打分。"
+  insight="RAG 是检索+生成的管道，评测必须拆维度：上下文召回/精确率衡量检索，忠实度/答案相关性衡量生成。得分组合提供排查线索，仍需逐条核对失败样本。RAGAS 等框架用 LLM-as-judge 自动化这些维度的打分。"
   application="为 RAG 建评测集（问题+期望证据+期望答案）；分别算检索指标（召回/精确率）和生成指标（忠实度/相关性）；用得分组合定位问题环节再优化；改任一环跑回归对比、接 CI；端到端和分段评测并行。"
 />
 
@@ -200,7 +200,7 @@ graph TD
     return len(set(retrieved) & set(relevant)) / len(set(relevant))
 
 def context_precision(retrieved, relevant):
-    # 检索回来的里，真正相关的占多少
+    # 教学版按去重后的证据 ID 算集合精确率，忽略排序，和 Ragas 的排名指标不同
     if not retrieved: return 0.0
     return len(set(retrieved) & set(relevant)) / len(set(retrieved))
 
@@ -228,7 +228,7 @@ print("案例B 召回:%.2f -> %s" % (context_recall(retrieved2, relevant), diagn
 print("定位是检索还是生成问题")`}
 />
 
-案例 A 检索对了但忠实度低 → 生成问题（改 prompt/模型）；案例 B 召回低 → 检索问题（改检索侧）。同样是"答错"，分维度评测立刻指出该动哪里。**试试**：构造一个精确率低（检索回一堆噪声）的案例，看诊断指向"加重排"。
+案例 A 可优先检查生成时是否利用了证据，案例 B 可先查漏检。试着给案例 A 添加无关片段，观察哪个诊断条件先触发。这里的阈值和空集合返回值是教学约定。
 
 ## 六、动手 Lab（必做）
 
@@ -238,14 +238,14 @@ print("定位是检索还是生成问题")`}
 python labs/month08/m8l9_rag_eval/test_eval.py
 ```
 
-实现 RAG 分维度评测：上下文召回/精确率、忠实度，并根据指标组合诊断问题环节。
+随附脚本先验证证据 ID 的召回和引用命中率。引用 ID 存在，只说明检索到了这条记录，无法证明记录支持回答。下面的练习要求在此基础上扩展脚本，使用示例中已标注的原子事实来判断支持关系。
 
 <GuidedExercise
   title="练习指引：实现 RAG 分维度评测"
   goal="把“检索指标 + 生成指标 + 诊断”做成代码——RAG 优化最重要的方法论工具。"
   hints={[
     'context_recall = |检索∩相关| / |相关|（相关为空返回 1）。',
-    'context_precision = |检索∩相关| / |检索|（检索为空返回 0）。',
+    'context_precision 按集合计算，分子是命中的不同证据数，分母是检索到的不同证据数，空集返回 0。另用两种顺序手算排名指标。',
     'faithfulness = 有证据支撑的说法数 / 总说法数。',
     'diagnose：按召回<阈值→检索失败、精确率低→噪声、忠实度低→生成失败 的顺序判断。'
   ]}
@@ -319,7 +319,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
         'D. 它们都用来衡量大模型的逻辑推理深度，不针对检索'
       ],
       answer: 0,
-      explain: 'Ragas 的 Context Recall 关注参考答案中的断言有多少能从检索上下文得到支持。Context Precision 还考虑相关片段的排名。同样找回一个相关片段，排第一通常优于排最后。简单统计前 K 项中相关项的比例是 Precision@K。'
+      explain: 'Ragas 基于 LLM 的 Context Recall 关注参考答案中的断言有多少能从检索上下文得到支持。Context Precision 还考虑相关片段的排名。同样找回一个相关片段，排第一通常优于排最后。简单统计前 K 项中相关项的比例是 Precision@K。'
     },
     {
       q: 'RAG 系统运行中发现“最终答案的忠实度（Faithfulness）分值很低”，架构师应该优先从哪里开始排查？',
@@ -341,7 +341,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
         'D. 因为 Docusaurus v4 已经废除了端到端自动化测试标准'
       ],
       answer: 1,
-      explain: '只测端到端正确性无法提供瓶颈定位。通过将 RAG 拆为“检索侧（Recall / Precision）”与“生成侧（Faithfulness / Relevance）”的分段白盒指标，才能精确定位错误到底出在管道的哪一截，从而对症下药修复。'
+      explain: '同一个错误答案，既可能源于漏检，也可能是模型忽略了正确证据。分段指标能缩小排查范围，还要回看检索结果、引用和生成记录才能判断原因。'
     }
   ]}
 />

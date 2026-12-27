@@ -19,7 +19,7 @@ import PyRunner from '@site/src/components/PyRunner';
 # vLLM：高吞吐 LLM 推理引擎、PagedAttention 显存分页与连续批处理架构
 
 <CaseStudyHeader
-  oneLiner="vLLM 是生成式 AI 推理加速与高吞吐服务的标杆架构。针对大语言模型自回归解码（Autoregressive Decoding）中 Key-Value (KV) Cache 对 GPU 显存毁灭性的吞吐瓶颈，vLLM 借鉴了操作系统虚拟内存分页（Virtual Memory Paging）的设计思想，首创了 PagedAttention 显存管理机制。通过将连续的 KV 缓存切分为离散的物理块、结合迭代级（Iteration-level）连续批处理调度与多卡张量并行（Tensor Parallelism），vLLM 达成了接近零的显存碎片浪费，并实现了相较传统推理引擎数十倍的吞吐飞跃。"
+  oneLiner="vLLM 用 PagedAttention 按块管理注意力的 KV 缓存，并通过连续批处理调度请求。吞吐收益取决于比较对象、模型、硬件与请求分布。"
   stats={[
     {label: '定位与类别', value: '大语言模型 (LLM) 推理加速器与超高吞吐服务引擎'},
     {label: '显存管理核心', value: 'PagedAttention (虚拟内存分页式 KV 缓存机制)'},
@@ -62,8 +62,8 @@ import PyRunner from '@site/src/components/PyRunner';
   users="大模型部署与运维工程师、大语言模型算法架构师、高并发 AI 应用开发者，以及致力于探索 GPU 显存利用率极限和异构算力加速的系统开发者。"
   devices="配备高性能 AI 加速卡（如 NVIDIA H100、A100、A10）的推理服务器，通过 Web/API 网关为客户端高并发地返回流式 Token 响应。"
   goals={[
-    '零显存碎片浪费：将 KV Cache 的碎片浪费从 60%-80% 压低到接近 4% 以下，达到几乎 100% 的 VRAM 利用率',
-    '并发吞吐成倍跃升：在相同的单卡 GPU 上，将 LLM 推理吞吐并发数提升 2 到 4 倍以上',
+    '按需分配 KV 缓存块，减少按最大序列长度预留的空间。最后一块仍可能有空位',
+    '通过连续批处理让新请求利用已完成请求释放的容量',
     '迭代级调度机制：利用连续批处理，打破静态 Batching 的等待惩罚，做到新请求随到随拼、生成完毕即刻退出',
     '共享前缀零开销：在多人并发访问相同 System Prompt 模板时，物理块在内存中只存一份，实现零开销前缀共享'
   ]}
@@ -380,27 +380,27 @@ graph TD
 
 ## 6. 架构演进史
 
-vLLM 引擎的提出，彻底颠覆了以往静态、粗糙的大模型推理方案：
+先用一个假设的分配模型理解浪费，再查看项目记录中的[发布时间](https://github.com/vllm-project/vllm/blob/v0.2.7/README.md)、[早期吞吐测试](https://github.com/vllm-project/vllm/blob/v0.1.0/README.md#performance)与[ROCm 版本](https://github.com/vllm-project/vllm/blob/v0.5.0/README.md)。
 
 <EvolutionTimeline
   events={[
     {
-      year: '2022',
-      title: '早期静态服务与 HuggingFace TGI',
-      why: 'LLM 刚刚火爆，主流推理方案都是直接套用 PyTorch 原生的 `forward` 循环，缺乏针对线上多并发服务的专用系统优化。',
-      change: '依赖请求级静态批处理，针对 KV Cache 采用粗暴的连续最大长度分配，导致线上服务并发数极低，显存碎片化高达 60% 以上。'
+      year: '对照模型',
+      title: '静态批处理与连续预分配',
+      why: '假设每个请求都按最大序列长度预留缓存，分配简单，但实际生成长度各异。',
+      change: '例如预留 2048 个 token 的空间，只用到 512 个，就有 75% 的预留位置闲置。这个比例只描述示例中的缓存。'
     },
     {
-      year: '2023 中',
+      year: '2023 年 6 月',
       title: 'vLLM 与 PagedAttention 正式发布',
-      why: 'UC 伯克利团队发现内存分配是限制大模型吞吐的最大敌人，决定引入现代操作系统的虚拟内存管理技术。',
-      change: '发布 vLLM 开源库，首创 PagedAttention 页表映射机制，并将 Continuous Batching 深度绑定，将 LLM 推理吞吐直接拉升了 3-5 倍，引发工业界全面转型。'
+      why: '不同请求会在不同时间结束，服务需要灵活管理 KV 缓存和批次。',
+      change: '官方发布 vLLM。v0.1.0 报告的吞吐量最高为 Hugging Face Transformers 的 24 倍、TGI 的 3.5 倍。两组数字来自不同基线，不能当作普遍加速比。'
     },
     {
-      year: '2023 底',
-      title: 'Speculative Decoding 投机解码与多硬件支持',
-      why: '大模型的 Decode 阶段属于典型的访存密集型计算，小字生成速度卡在 GPU 内存带宽上；同时工业界急切需要摆脱单张英伟达卡依赖。',
-      change: '在 vLLM 中集成投机解码，利用轻量小模型（Draft Model）快速并发猜测 Token 序列，再由大模型（Target Model）一次性并行验证；同时全面扩展对 AMD ROCm、Intel Gaudi 等非英伟达异构芯片的原生适配。'
+      year: '2023 年 12 月至 2024 年 1 月',
+      title: '增加 AMD ROCm 支持',
+      why: '在 AMD GPU 上运行推理需要适配相应的软件栈。',
+      change: '项目记录显示，2023 年 12 月增加 ROCm 5.7 支持，2024 年 1 月增加 ROCm 6.0 支持。'
     },
     {
       year: '版本相关',
@@ -425,7 +425,7 @@ vLLM 引擎的提出，彻底颠覆了以往静态、粗糙的大模型推理方
   after={
     <div style={{ padding: '20px', background: '#e8f5e9', border: '1px solid #2e7d32', borderRadius: '8px', height: '100%', color: '#333' }}>
       <strong>PagedAttention 显存分页分配</strong>
-      <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>将 KV 缓存解耦成固定大小（如 16 个 Token）的离散物理块。逻辑块与物理块通过快速页表指针连接，物理显存分配高度零散化，免去了任何连续性要求。彻底消除大面积碎片浪费，显存利用率飙升至 96% 以上，并发容纳力成倍暴涨。</p>
+      <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>将 KV 缓存解耦成固定大小（如 16 个 Token）的离散物理块。逻辑块与物理块通过快速页表指针连接，物理显存分配高度零散化，同一请求的块不必在物理显存中连续。以每块 16 个 token 为例，17 个 token 需要两块，第二块还有 15 个空位。</p>
     </div>
   }
   labels={['静态连续分配', 'PagedAttention 分页']}
@@ -640,7 +640,7 @@ else:
 <QuizCard
   questions={[
     {
-      q: '在 vLLM 中，引自操作系统分页思想的 PagedAttention 机制，其消灭显存碎片并成倍提升并发吞吐的核心工程手段是什么？',
+      q: '在 vLLM 中，引自操作系统分页思想的 PagedAttention 机制，其减少 KV 缓存预留浪费的核心工程手段是什么？',
       options: [
         'A. 通过大幅降低模型的浮点计算精度，将 FP16 直接压缩为 1 位二进制值进行计算',
         'B. 按逻辑块管理 KV 缓存，用块表映射分散的物理块',
