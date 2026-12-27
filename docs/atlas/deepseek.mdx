@@ -1,7 +1,7 @@
 ---
 sidebar_position: 8
 title: DeepSeek V3 / R1：MLA 键值压缩、DeepSeekMoE 与 GRPO 强化学习推理架构
-description: 深度拆解 DeepSeek-V3 与 DeepSeek-R1 的划时代 LLM 架构：Multi-Head Latent Attention (MLA) 93% 显存压缩、DeepSeekMoE 细粒度专家路由、FP8/DualPipe 通信计算重叠与 GRPO 无 Critic 强化学习推理链演进。
+description: 区分 DeepSeek-V3、R1-Zero 和 R1，分析 MLA 缓存、专家路由和强化学习训练的工程取舍。
 ---
 
 import CaseStudyHeader from '@site/src/components/CaseStudyHeader';
@@ -17,16 +17,18 @@ import ResearchNote from '@site/src/components/ResearchNote';
 # DeepSeek V3 / R1：MLA 键值压缩、DeepSeekMoE 与 GRPO 强化学习推理架构
 
 <CaseStudyHeader
-  oneLiner="DeepSeek-V3/R1 凭一己之力重塑了大模型训练与推理的成本收益曲线。通过 Multi-Head Latent Attention (MLA) 将 KV Cache 压缩 93%、DeepSeekMoE 细粒度路由与无损负载均衡、DualPipe 全重叠通信以及 GRPO 纯规则强化学习，DeepSeek 实现了以仅 600 万美元训练成本对标顶级闭源模型的工程奇迹。"
+  oneLiner="DeepSeek-V3 使用 MLA 和稀疏专家架构控制推理成本。R1-Zero 与 R1 展示了不同的强化学习训练路线。"
   stats={[
     {label: '总参数量 / 激活参数', value: '671B 参数 / 每次激活 37B'},
-    {label: 'KV Cache 压缩率', value: 'MLA 低秩投影减少 93% KV 显存'},
+    {label: 'KV 缓存对照', value: 'V2 相对 DeepSeek 67B 减少 93.3%'},
     {label: '专家架构', value: '256 routed 专家 + 1 shared 专家'},
     {label: '强化学习算法', value: 'GRPO (Group Relative Policy Optimization)'},
     {label: '训练精度与通信', value: 'FP8 混合精度 + DualPipe 重叠'},
-    {label: '训练总成本', value: '约 278.8 万 H800 GPU Hours（约 $557.6 万）'}
+    {label: 'V3 训练用量', value: '278.8 万 H800 GPU 小时'}
   ]}
 />
+
+[V3 项目报告](https://github.com/deepseek-ai/DeepSeek-V3/blob/main/README.md)给出 278.8 万 H800 GPU 小时。按每 GPU 小时 2 美元估算，约为 557.6 万美元。这是训练算力估值，不涵盖全部研发成本，也不代表 R1 的训练开销。
 
 :::info 对应课程概念
 本案例主要映射 [Month 7 大语言模型系统]（KV Cache 瓶颈与 Attention 优化）、[Month 11 生产级 AI 平台]（MoE 分布式路由与并行）及 [K1. vLLM](./vllm.mdx) 与 [K4. Megatron-LM](./megatron-lm.mdx)。
@@ -46,7 +48,7 @@ import ResearchNote from '@site/src/components/ResearchNote';
     '极致显存压缩：把 KV Cache 尺寸降低一个数量级，使单机支持超大 Batch Size 吞吐',
     '高精专家路由：采用细粒度 MoE，在不牺牲模型能力的前提下显著降低计算量',
     '通信与计算重叠：在可并行的阶段调度通信和计算，用实测的等待时间与训练吞吐评估收益。',
-    '自主推理涌现：通过 GRPO 强化学习纯奖励机制，无需人类标注即产生长思维链（Chain of Thought）'
+    '区分 R1-Zero 的强化学习实验和 R1 加入冷启动数据的多阶段训练路线。',
   ]}
   constraints={[
     '带宽受限：H800 的 NVLink 与节点间通信带宽受到硬件限制',
@@ -157,7 +159,7 @@ flowchart LR
     kR["Decoupled RoPE Key: k_R (仅 64 维)"]
   end
 
-  Traditional_MHA -.->|压缩率 93%| DeepSeek_MLA
+  Traditional_MHA -.->|低秩联合压缩| DeepSeek_MLA
 ```
 
 - **数据流矩阵推导**：
@@ -165,7 +167,7 @@ flowchart LR
   c_KV = W_DKV * h
   Q * K^T = (h * W_Q) * (c_KV * W_UK)^T = h * (W_Q * W_UK^T) * c_KV^T
   ```
-  在推理时，只需在 KV Cache 中存储长度仅为 `d_c = 512` 的低秩潜向量 `c_KV`（以及 64 维的 RoPE 投影），而在计算 Attention Score 时，利用矩阵结合律将解压矩阵 `W_UK` / `W_UV` 吸收回 Query 投影矩阵中，由此在**零精度损失**的前提下把 KV Cache 显存占用直接降低了 93%！
+  以潜向量维度 512、额外位置编码维度 64 为例，推理时可以缓存压缩表示和位置相关部分，避免存储每个头的完整键和值。DeepSeek-V2 报告的 **93.3%** 是相对 DeepSeek 67B 的对照结果，不能直接推广到其他模型或端到端显存用量。
 
 ### 4b. DeepSeekMoE 细粒度专家路由与无损负载均衡
 
@@ -185,7 +187,7 @@ block-beta
   ```text
   s_i = Sigmoid(u^T * e_i) + b_i
   ```
-  若专家 `i` 过载，在 Step 结束时自动微调减小 `b_i`；若闲置则调大 `b_i`，实现了**零精度开销的绝对负载均衡**。
+  若专家 i 过载，训练时调低其路由偏置，负载不足时则调高。目标是改善专家间的负载分布，不保证每一步都均匀，也不能单凭路由策略推断最终模型质量。
 
 ### 4c. DualPipe 通信-计算重叠与 FP8 训练
 
@@ -246,15 +248,15 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
   events={[
     {
       year: '2024.01',
-      title: 'DeepSeek-V1 / MoE 探索',
-      why: 'Dense 模型随着参数增加训练与推理成本过高。',
-      change: '提出 DeepSeekMoE 细粒度专家架构，初步证明小专家+共享专家的优势。'
+      title: 'DeepSeekMoE 的专家划分',
+      why: '如何在限制激活参数量的同时利用更多专家？',
+      change: '探索细粒度专家与共享专家，区分模型总参数量和单次激活的参数量。'
     },
     {
       year: '2024.05',
       title: 'DeepSeek-V2 / MLA 降临',
       why: '万亿模型超长上下文推理时，KV Cache 打爆 GPU 显存。',
-      change: '首次发明 MLA (Multi-Head Latent Attention)，将 KV Cache 成功压缩 93%。'
+      change: 'V2 引入 MLA。项目报告的 KV 缓存降幅为 93.3%，基线为此前的 DeepSeek 67B。'
     },
     {
       year: '2024.12',
@@ -264,12 +266,14 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
     },
     {
       year: '2025.01',
-      title: 'DeepSeek-R1 / 纯 RL 推理革命',
-      why: '依靠 SFT 难以让模型产生深刻的逻辑推理与长思考链。',
-      change: '推出基于 GRPO 的强化学习训练，模型自发涌现长 CoT 思考能力，成本仅为 OpenAI o1 的极小比例。'
+      title: 'R1-Zero 和 R1 的训练路线',
+      why: '如何在提高推理能力的同时改善输出可读性？',
+      change: 'R1-Zero 直接从基础模型进行强化学习。R1 加入冷启动样本，并结合强化学习与监督微调，二者训练流程不同。'
     }
   ]}
 />
+
+**延伸核对**　[R1与R1-Zero](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/README.md) · [V2发布记录](https://github.com/deepseek-ai/DeepSeek-V2/blob/main/README.md)
 
 ### 架构演进对比
 
@@ -283,7 +287,7 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
   after={
     <div style={{ padding: '20px', background: '#e8f5e9', borderRadius: '8px', height: '100%' }}>
       <h3>DeepSeek MLA + GRPO 架构</h3>
-      <p>KV Cache 降维压缩 93%，无 Critic 网络的 GRPO 零额外显存成本，支持无限并发与自我进化。</p>
+      <p>MLA 减少推理时的缓存，GRPO 省去单独的价值模型。前者的收益随配置变化，后者仍需为组内样本生成和评分支付计算成本。</p>
     </div>
   }
 />
@@ -321,7 +325,7 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
 - **误解一：DeepSeek-V3 的 MLA 压缩掉了大部分信息，会导致模型效果严重下滑。**
   *事实*：MLA 的本质是在 Key/Value 维度进行了数学上的低秩分解（Low-Rank Matrix Factorization），在注意力计算时通过矩阵组合律完全还原了 Key/Value 的表达能力，精度与传统全量 MHA 几乎毫无二致。
 - **误解二：GRPO 强化学习因为去掉了 Critic 模型，所以无法准确评估价值函数。**
-  *事实*：GRPO 利用同一个 Prompt 生成的一组回答（Group）的平均得分作为基线（Baseline），通过相对优势度（Relative Advantage）替代了 Critic 的绝对打分，既节省显存又极其稳定。
+  *事实*：GRPO 根据同一问题的多条回答计算组内相对优势，减少对单独价值模型的依赖。样本数量与奖励质量都会影响资源消耗和训练效果。
 :::
 
 ## 10. 如果是你来设计 (Guided Exercise)
@@ -350,21 +354,21 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
 <QuizCard
   questions={[
     {
-      q: 'DeepSeek 提出的 MLA (Multi-Head Latent Attention) 主要是通过什么手段将 KV Cache 压缩 93% 的？',
+      q: 'DeepSeek 的 MLA 主要通过什么机制减少推理时需要缓存的键值数据？',
       options: [
         'A. 简单地降低浮点数精度到 INT4',
-        'B. 引入低秩潜变量 (Latent Vector) 投影，只在 KV Cache 中保存 512 维潜向量，并在计算时利用矩阵结合律吸收解压矩阵',
+        'B. 把键值信息压缩为低维潜变量再按需恢复',
         'C. 直接丢弃后 90% 的 Token KV 值',
         'D. 用 CPU 内存替代 GPU 显存'
       ],
       answer: 1,
-      explain: 'MLA 通过数学低秩分解将高维 KV 压缩到低维潜空间 c_KV，并在注意力计算时通过矩阵组合律保持精度的同时大幅节省 KV 显存。'
+      explain: 'MLA 缓存低维联合表示，并单独处理位置相关部分，减少逐头缓存完整键值的需求。具体节省比例取决于基线和模型结构。'
     },
     {
       q: 'DeepSeek-R1 使用的 GRPO 强化学习算法与传统 PPO 算法相比，最显著的突破是：',
       options: [
         'A. 放弃了 Actor 模型',
-        'B. 彻底省去了 Critic 神经网络，通过对同 Prompt 的一组回答计算相对优势度 (Advantage)，节省 50% 显存',
+        'B. 用组内相对奖励替代独立价值模型',
         'C. 必须依赖上百万张人类标注卡片',
         'D. 无法处理代码和数学题'
       ],
@@ -375,12 +379,12 @@ def compute_grpo_advantage(rewards: torch.Tensor) -> torch.Tensor:
       q: 'DeepSeekMoE 在实现 256 个细粒度专家路由时，是如何做到无额外精度开销的负载均衡的？',
       options: [
         'A. 强行截断超出容量的 Token',
-        'B. 为每个专家引入可动态调节的偏置项 Bias，根据专家负载实时微调路由优先级（Aux-loss-free）',
+        'B. 依据专家负载动态调整路由偏置',
         'C. 随机分发 Token',
         'D. 只使用 1 个专家'
       ],
       answer: 1,
-      explain: 'DeepSeek 提出了无辅助 Loss 的动态 Bias 平衡策略，避免了辅助 Loss 损害主模型收敛，实现了优雅的绝对负载均衡。'
+      explain: '动态偏置参与专家选择，帮助降低负载偏斜。应结合实际路由分布和跨设备通信耗时评估收益。'
     }
   ]}
 />

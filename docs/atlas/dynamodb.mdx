@@ -405,13 +405,15 @@ AWS DynamoDB 的架构演进代表了工业界 NoSQL 数据库从强行高可用
       change: '开发自适应容量控制器，自动检测负载倾斜，动态将冷分区的 WCU/RCU 令牌挪用转移给热分区，防範无效限流。'
     },
     {
-      year: '2018',
-      title: 'Global Tables 2.0 与 On-Demand 模式上线',
-      why: '全球跨地域多活（Active-Active Multi-Region）成为刚需；且 serverless 无服务架构需要支持按请求计费（On-Demand），不再强制配置 WCU/RCU。',
-      change: '推出支持自动扩展与缩容的 On-Demand 按需付费计费模式；Global Tables 引入物理双向流同步，依靠 LWW 解决跨区冲突。'
+      year: '2018–2019',
+      title: '按需容量与全球表新版',
+      why: '突发负载和跨区域数据复制涉及不同的容量与一致性要求。',
+      change: '按需容量模式于 2018 年推出。全球表的版本 2019.11.21 与早期版本 2017.11.29 应分开讨论。'
     }
   ]}
 />
+
+**延伸核对**　[全球表版本说明](https://github.com/awsdocs/amazon-dynamodb-developer-guide/blob/master/doc_source/globaltables.V2.md)
 
 ---
 
@@ -618,7 +620,7 @@ for k, _ in test_data:
       q: '在 AWS DynamoDB 预配置模式（Provisioned Capacity）中，如果你的应用向一个 1.5KB 大小的 Item 发起了“强一致性读取（Strongly Consistent Read）”，该请求将消耗多少个 RCU？',
       options: [
         'A. 消耗 0.5 个 RCU',
-        'B. 消耗 1.0 个 RCU',
+        'B. 1 个 RCU',
         'C. 消耗 2.0 个 RCU',
         'D. 消耗 4.0 个 RCU'
       ],
@@ -629,8 +631,8 @@ for k, _ in test_data:
       q: '在分布式 NoSQL 的“热分区（Hot Partition）”问题中，AWS DynamoDB 是如何利用“自适应容量（Adaptive Capacity）”进行缓解与流控整形的？',
       options: [
         'A. 强行锁定用户的大 V 账户并自动将其降级为只读状态',
-        'B. 检测到各分区流量倾斜时，只要整张表购买的总吞吐没有超额，自适应容量组件会自动在后台将冷分区闲置的 WCU/RCU 额度转移拨备给热分区，提升热分区的临时吞吐上限，消除无效限流 Throttling',
-        'C. 强制要求所有读写流量必须通过 Android Binder 单拷贝驱动流转',
+        'B. 在总容量和分区上限内，将更多可用吞吐分给热点分区',
+        'C. 要求所有读写流量必须通过 Android Binder 单拷贝驱动流转',
         'D. 定期在凌晨 3 点对所有 SSD 磁盘进行 Paxos 共识日志清空'
       ],
       answer: 1,
@@ -641,7 +643,7 @@ for k, _ in test_data:
       options: [
         'A. 当分区大小达到 10GB 时，系统会强制删除该分区 50% 的旧数据以腾出空间',
         'B. 分裂是由客户端 REST SDK 在 broken links 发生时被动拉起并重构的',
-        'C. 当分区数据大小超过 10GB 限制，或者吞吐量逼近单物理机极限（1000 WCU/3000 RCU）时，系统自动在后台执行等分哈希边界的分裂，将部分数据重均衡迁移至新物理存储组，实现无缝扩容',
+        'C. 根据容量或访问压力拆分分区，实际流量随键分布重新分配',
         'D. 分裂会强制导致当前 Bucket 在 Paxos 选主期间下线 24 小时'
       ],
       answer: 2,

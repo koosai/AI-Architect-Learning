@@ -430,8 +430,8 @@ print("\\n[Result] 有状态流计算checkpoint对齐与exactly-once验证成功
       q: 'Flink 中用于解决分布式网络中数据乱序和延迟到达问题的时间机制是什么？它又是如何判别一个时间窗口是否应该安全关闭并计算的？',
       options: [
         'A. 依靠 CPU 主频时钟；只要 CPU 执行了 1000 次循环就自动关闭窗口',
-        'B. 依赖 Event Time 与单调推进的 Watermark（水位线）。Watermark 代表时间进度，当 Watermark 的时间戳跨过窗口的结束时间（Window End Time）时，系统判定该窗口内的数据已基本齐聚，安全触发窗口计算',
-        'C. 要求所有的客户端设备在发生网络延迟时立即关机重连',
+        'B. 按事件时间分配窗口，用水位线推进计算并配置迟到数据处理',
+        'C. 要求所有客户端设备在发生网络延迟时立即关机重连',
         'D. 依赖批处理定时器，每 10 分钟强行清空一次内存'
       ],
       answer: 1,
@@ -441,9 +441,9 @@ print("\\n[Result] 有状态流计算checkpoint对齐与exactly-once验证成功
       q: 'Flink 在运行过程中，是如何在不停止数据流流动的情况下，拍摄全局一致性状态快照（Checkpoint）的？',
       options: [
         'A. 强行把整个 Yarn/K8s 集群暂停几分钟，等所有数据写完后再拷贝内存',
-        'B. 采用了 Asynchronous Barrier Snapshotting (ABS，基于 Chandy-Lamport 算法的屏障快照)。在流中注入特殊的 Checkpoint Barrier，算子在对齐 Barrier 后将内存状态异步刷写保存至远程持久化存储，无需挂起整个计算流水线',
-        'C. 依靠从节点手动将所有的内存变量写入本地临时文本文件中',
-        'D. 强制要求上游 Kafka 消息队列全表清空并重启服务'
+        'B. 用检查点屏障划分状态快照，异步持久化并在故障后恢复',
+        'C. 依靠从节点手动将所有内存变量写入本地临时文本文件中',
+        'D. 要求上游 Kafka 消息队列全表清空并重启服务'
       ],
       answer: 1,
       explain: 'ABS 屏障快照算法是 Flink 高并发低延迟容错的核心。控制屏障（Barrier）像普通数据一样在数据流中流动，算子收到屏障后异步拍照，全程不阻塞正常的数据计算。'
@@ -452,7 +452,7 @@ print("\\n[Result] 有状态流计算checkpoint对齐与exactly-once验证成功
       q: 'Flink 内部支持 Heap（内存）和 Embedded RocksDB 两种状态后端（State Backend），关于 RocksDB 状态后端的优势，下列哪项描述是正确的？',
       options: [
         'A. RocksDB 状态后端只能保存最多 100 条记录，超出后自动抛出异常',
-        'B. 它将 Keyed State 溢出保存在本地 SSD 上的 RocksDB 实例中，打破了 JVM 堆内存大小的物理限制，能够支撑数 TB 级别的海量 Operator 状态，并规避了巨大的 JVM GC 停顿',
+        'B. 将键控状态放在本地 RocksDB，利用磁盘和缓存管理大状态',
         'C. RocksDB 状态后端完全依赖外部的 Redis 服务器来保存数据',
         'D. 使用 RocksDB 状态后端后系统无法再进行任何 Checkpoint 备份'
       ],

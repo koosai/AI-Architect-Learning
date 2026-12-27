@@ -379,16 +379,16 @@ PostgreSQL 的架构变迁史展示了一个学院派关系型数据库向万能
       change: '提出可扩展规则系统、用户定义类型（UDT）和自定义函数；率先实现无 Undo Log 物理追加写 MVCC 的底层堆表架构。'
     },
     {
-      year: '1996',
-      title: 'SQL 兼容化与开源 PostgreSQL 发布',
-      why: '学术项目 POSTGRES 原本使用自研的 POSTQUEL 查询语言，这偏离了工业界标准的 SQL 协议，极大限制了推广应用。',
-      change: '引入 SQL 语言解析器；正式重命名为 PostgreSQL 6.0；开源社区接管开发，重构了事务隔离实现和 nbtree 索引模块。'
+      year: '1995–1997',
+      title: '从 Postgres95 到 PostgreSQL',
+      why: '项目引入 SQL 支持，名称也需要体现这种变化。',
+      change: 'Postgres95 已支持 SQL。社区于 1996 年决定采用 PostgreSQL 名称，6.0 在次年发布。'
     },
     {
-      year: '2014',
-      title: 'JSONB 半结构化支持与流复制时代',
-      why: '以 MongoDB 为代表的 NoSQL 数据库凭借半结构化文档存储在互联网大放异彩，关系数据库需要兼容文档存储。',
-      change: '推出二进制 JSON 存储类型 `jsonb`，配合 GIN (广义倒排) 索引，使得 PG 对 JSON 的查询效率等同甚至超越 MongoDB，极大地巩固了关系型数据库的地位。'
+      year: '2010 / 2014',
+      title: '流复制与 JSONB 分属不同版本',
+      why: '高可用与半结构化查询解决的是不同需求。',
+      change: '9.0 引入流复制，9.4 引入 jsonb。后者支持按操作符选择适用的索引，例如用于包含关系检索的 GIN。'
     },
     {
       year: '2023 至今',
@@ -398,6 +398,8 @@ PostgreSQL 的架构变迁史展示了一个学院派关系型数据库向万能
     }
   ]}
 />
+
+**延伸核对**　[项目更名历史](https://github.com/postgres/postgres/blob/master/doc/src/sgml/history.sgml) · [9.0发布说明](https://github.com/postgres/postgres/blob/REL9_0_STABLE/doc/src/sgml/release-9.0.sgml) · [9.4发布说明](https://github.com/postgres/postgres/blob/REL9_4_STABLE/doc/src/sgml/release-9.4.sgml)
 
 ---
 
@@ -615,34 +617,34 @@ else:
 <QuizCard
   questions={[
     {
-      q: '在 PostgreSQL 的追加写 MVCC 机制中，如果一个只读事务开始运行，系统分配给它的事务 ID 快照为 Snapshot(xmin=100, xmax=105, active=[102])。对于某行 Tuple（其中 t_xmin=101, t_xmax=103），且 101 和 103 事务均在全局已提交。请判定该 Tuple 版本对该只读事务是否可见？',
+      q: '普通 PostgreSQL 元组的创建事务 101 和删除事务 103 均在读快照取得之前成功提交。假设 xmax 表示删除且不存在其他更新，该版本可见吗？',
       options: [
-        'A. 不可见。因为创建该元组的事务 101 已提交，且删除该元组的事务 103 也已在快照创建前完成提交（它小于 105 且不在活跃事务列表中），说明删除效果对该快照已生效，故该元组被认定为过期的死亡元组，对当前只读事务不可见',
+        'A. 不可见，创建事务对快照可见，但删除事务也已对该快照生效',
         'B. 可见。因为创建该元组的事务 101 已经提交，删除事务 103 虽然已提交，但必须由 Autovacuum 进程清理后才真正对只读事务不可见',
-        'C. 可见。因为该元组依然物理存在于数据槽页（Slotted Page）中，未进行物理擦除前均对只读事务可见',
+        'C. 可见。因为该元组依然物理存在于数据槽页中，未进行物理擦除前均对只读事务可见',
         'D. 无法判定。因为快照隔离不适用于追加写堆表，必须依赖两阶段锁协议'
       ],
       answer: 0,
-      explain: '判定 MVCC 元组可见性的核心是看它的创建（xmin）和删除/更新（xmax）事务对当前快照而言是否已生效。在本题中，xmin=101 已提交且不在活跃列表中，说明元组创建生效；而 xmax=103 也已提交且不在活跃列表中（103 < 105 且 active=[102]），说明元组被删除/更新的效果也已生效。因此，该元组已被认定为 Dead Tuple，对该快照下的只读事务不可见。'
+      explain: '创建对该快照生效，但删除也已经生效，因此此版本不可见。若删除在快照取得后才提交，结论可能相反。不能只比较事务号大小。'
     },
     {
       q: 'pgvector 插件中引入的 HNSW 索引，相比于 IVFFlat 索引，在处理 AI 高维嵌入向量检索时有什么优势？',
       options: [
         'A. HNSW 不需要消耗任何物理内存，可以在磁盘上进行极低成本的顺序查找',
-        'B. HNSW 利用分层导航小世界多层图的跳跃检索，能够实现微秒级的近似最近邻（ANN）查询，且在召回率和查询延迟的稳定性上显著优于基于聚类扫描的 IVFFlat 索引',
+        'B. 分层图通常有更好的查询速度与召回折中，但建索引更慢、更占内存',
         'C. HNSW 可以支持最大 100 万维度的向量，而 IVFFlat 只能支持 3 维向量',
-        'D. HNSW 完全不需要在插入新向量时动态构建索引，从而可以实现零写开销'
+        'D. HNSW 无需在插入新向量时动态构建索引，从而可以实现零写开销'
       ],
       answer: 1,
-      explain: '分层导航小世界（HNSW）是目前 ANN 近似最近邻检索的 SOTA 算法之一。它以概率多层图的形式对高维向量建立关联，检索时能大步长逼近，具有极其优秀的查询性能，虽然构图开销和内存占用比 IVFFlat 稍大，但响应延迟和准确度极大领先。'
+      explain: 'pgvector 的 HNSW 不需要先用样本训练聚类中心。IVFFlat 先划分向量列表，再搜索邻近列表。两者的实际差异要在相同召回目标下比较延迟、构建时间和内存。'
     },
     {
       q: '关于 PostgreSQL 中的 Autovacuum 后台守护进程，以下哪项叙述是正确的？',
       options: [
         'A. Autovacuum 的主要目的是物理截断 Heap 堆表文件，并无条件将多占用的磁盘大小物理释放还给操作系统',
         'B. Autovacuum 旨在防止并发死锁，周期性扫描并杀死所有持有悲观锁的后端服务进程',
-        'C. Autovacuum 在后台检测并清理无用的死亡元组（Dead Tuples）以防止表膨胀，更新空闲空间表以供后续数据复用，并周期性冻结（Freeze）过旧的事务 ID，以防事务 ID 环绕（Wrapround）造成系统级不可用',
-        'D. Autovacuum 会自动将所有的 Heap File 堆表数据强行重写并转移至 Redis 内存缓存中'
+        'C. 清理不再需要的旧版本、维护可见性信息并推进冻结，空间通常供表内复用',
+        'D. Autovacuum 会自动将所有 Heap File 堆表数据强行重写并转移至 Redis 内存缓存中'
       ],
       answer: 2,
       explain: 'Autovacuum 是 PostgreSQL 运维保障的生命线。它在后台默默清理更新/删除产生的大量 Dead Tuples 字节，同时还肩负着极重要的安全任务——冻结老旧的事务 ID，把它们标记为 Frozen，防范 32 位整型溢出环绕导致的数据库自毁风险。'

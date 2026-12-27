@@ -263,7 +263,7 @@ python labs/month10/m10l11_eval_safety/test_eval_safety.py
       q: '在多 Agent 系统测试评估中，仅做“端到端评估（End-to-End Evaluation）”而不做“分步归因（Per-Agent Attribution）”，最大的缺陷是什么？',
       options: [
         'A. 系统无法被全站离线编译',
-        'B. 当最终输出答错时，仅凭黑盒总分根本无法定位是哪一个 Worker Agent 的哪一步决策产生了偏差，导致开发人员只能盲目抓瞎重写 Prompt',
+        'B. 最终分数无法定位最早出错的角色和交接点',
         'C. 会自动增加大模型的 Token 解码成本',
         'D. 无法支持 A2A 通信协议'
       ],
@@ -274,7 +274,7 @@ python labs/month10/m10l11_eval_safety/test_eval_safety.py
       q: '多 Agent 系统特有的“级联安全风险 (Cascade Risk)”指的是什么？最可靠的工程拦截手段是？',
       options: [
         'A. 指大模型的 GPU 并发显存溢出；拦截手段是使用 Docker 限制',
-        'B. 一个 Agent 因提示词注入（Prompt Injection）被劫持，伪造恶意指令包装在 Observation 消息信封中级联传递，进而操纵下游高权限 Agent 执行破坏动作；拦截手段是部署“系统级安全闸 (Safety Gate)”与高危副作用动作人在回路审批 (HITL)',
+        'B. 错误指令可能沿消息传播，交接时校验来源，执行前独立鉴权',
         'C. 指模型路由的请求丢失；拦截手段是使用 Nginx 负载均衡',
         'D. 故障会在 Swarm 模式中自动被多数决算法抵消，不需要做任何拦截'
       ],
@@ -286,7 +286,7 @@ python labs/month10/m10l11_eval_safety/test_eval_safety.py
       options: [
         'A. 给每个智能体分配最强大的执行工具，完全释放其自主权',
         'B. 把所有敏感数据都使用自由文本存储并进行共享上下文对齐',
-        'C. 贯彻“最小特权原则”：专精 Agent 仅绑定最小工具子集；设立全局 Systemic Safety Gate；并在重大物理副作用操作（如转账、删库、外发）卡点强制实施 human-in-the-loop 机制',
+        'C. 按职责分别授权，每个角色只获得完成任务所需的工具',
         'D. 拒绝实施任何 Tracing 链路可审计追踪，以保护 Agent 的运行隐私'
       ],
       answer: 2,

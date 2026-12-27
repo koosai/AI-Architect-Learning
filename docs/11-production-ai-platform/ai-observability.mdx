@@ -277,19 +277,19 @@ python labs/month11/m11l4_observability/test_observability.py
       q: '在 AI 可观测性体系中，首 token 延迟 (TTFT) 与每输出 token 耗时 (TPOT) 分别描述了什么？为什么它们比“单请求总耗时”更能反映流式输出下的用户体验？',
       options: [
         'A. TTFT 指系统执行完整个 Python 逻辑的时间，TPOT 指模型内部的自注意力权重耗时；用户只关注最终回答的完整性',
-        'B. TTFT (Time To First Token) 描述模型生成第一个字的时间，TPOT (Time Per Output Token) 描述后续生成速度；在流式输出下，用户只要看到打字机效果开始（TTFT 低）且后续流畅（TPOT 低）即可，无需等待总耗时结束',
+        'B. TTFT 是首个词元等待时间，TPOT 是后续每个词元的平均生成时间，分别影响启动和流畅度',
         'C. TTFT 指网络排队延迟，TPOT 指向量检索延迟；两者之和等于总耗时',
         'D. 两者仅用于微调模型，与线上运行体验无关'
       ],
       answer: 1,
-      explain: '对于支持流式（Streaming）响应的 AI 系统，用户在打字机效果出现时就开始阅读。此时，决定用户体感延迟的核心是 TTFT（让用户感知到服务有响应）和 TPOT（字跳出的平滑度），而非把所有字全部吐完的总时延。因此，传统只监控总时延是不够的，必须将 TTFT 与 TPOT 视作一等监控指标。'
+      explain: 'TTFT 衡量从请求到首个输出词元的时间。若生成 n 个词元且 n 大于 1，平均 TPOT 可用首尾词元的时间差除以 n−1 估算。应分别观察启动延迟与流式输出速度。'
     },
     {
       q: '一个 RAG 问答服务突发质量崩塌，用户反馈回答文不对题。作为系统架构师，你将如何串联可观测三支柱（Metrics, Traces, Logs）定位根因？',
       options: [
         'A. 仅查看日志 (Logs)，搜索所有带有“Error”的行以寻找异常信息',
-        'B. 通过度量指标 (Metrics) 发现“用户点踩率”这一代理质量指标异常；通过追踪链路 (Traces) 下钻定位到具体 trace ID 并确认是 `retrieve` span 还是 `llm_call` span 发生报错；最后查阅日志 (Logs) 检查该 span 具体的 Prompt 内容和检索文档，确认是否是检索召回了脏数据',
-        'C. 重新跑一遍所有的离线评估集，覆盖之前的模型',
+        'B. 用指标发现异常，用追踪定位调用，用日志查看具体事件',
+        'C. 重新跑一遍所有离线评估集，覆盖之前的模型',
         'D. 提升系统的并发容量以自动重试模型请求'
       ],
       answer: 1,
@@ -298,7 +298,7 @@ python labs/month11/m11l4_observability/test_observability.py
     {
       q: '全量录制和持久化 AI 系统的每一个 Prompt 和输出，在工程实践中会带来什么问题？',
       options: [
-        'A. 存储开销暴增；极高的敏感隐私数据泄漏风险（可能录入用户输入的密码或 PII）；合规审计阻碍',
+        'A. 完整记录原始内容会增加存储开销，并引入隐私泄漏风险',
         'B. 会导致 LLM 的 Temperature 参数重置为 0，降低回答的创造性',
         'C. 会导致 Docusaurus 前端页面无法正常解析 Mermaid 图表',
         'D. 导致分布式追踪的 trace ID 发生溢出和丢失'

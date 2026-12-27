@@ -245,8 +245,8 @@ python labs/month10/m10l7_routing/test_routing.py
     {
       q: '多智能体系统在动态处理复杂多变的用户输入时，最常用且最可控的路由机制是什么？',
       options: [
-        'A. Swarm 蜂群式交接，完全不需要任何中央协调器',
-        'B. 中心化路由 Agent (Router Pattern)——通过意图分类器对请求进行快筛，并按专精 Worker 的能力声明进行精确分派',
+        'A. Swarm 蜂群式交接，无需任何中央协调器',
+        'B. 中心路由器根据意图与能力清单选择负责处理的专门角色',
         'C. 允许所有 Worker Agent 自由并发读取黑板状态，自行竞价认领任务',
         'D. 不进行任何分配，完全依赖于物理数据库层面的分布式事务锁'
       ],
@@ -258,7 +258,7 @@ python labs/month10/m10l7_routing/test_routing.py
       options: [
         'A. 风险是 GPU 的并发吞吐受限；解决办法是更换更高级的芯片',
         'B. 风险是模型响应超时；解决办法是增大 PyRunner 运行超时阈值',
-        'C. 风险是智能体之间互相“踢皮球”，陷入循环重定向（死循环）；解决办法是强制引入“最大交接次数上限 (Handoff Limits)”以及设置升级兜底策略',
+        'C. 角色之间可能循环转交，需限制次数并指定兜底处理者',
         'D. 风险是通信消息变成乱码；解决办法是禁止使用 JSONSchema'
       ],
       answer: 2,
@@ -267,7 +267,7 @@ python labs/month10/m10l7_routing/test_routing.py
     {
       q: '如何将传统架构中的“负载均衡 (Load Balancer)”和“服务发现 (Service Discovery)”智慧迁移至智能体路由？',
       options: [
-        'A. 路由节点需要持续监视每个 Agent 的 Capability 能力契约；并且可以对高并发的 Agent 部署限流熔断墙，防止特定专精节点因超负荷而发生响应幻觉',
+        'A. 维护可用角色与负载信息，避开故障或过载节点',
         'B. 彻底用 Swarm 网状交接取代负载均衡机制',
         'C. 将路由逻辑写死在每一个 Worker 的 prompt 设定中',
         'D. 把所有请求的路由状态都存储为非结构化的聊天历史文本'

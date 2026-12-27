@@ -22,7 +22,7 @@ import PyRunner from '@site/src/components/PyRunner';
   stats={[
     {label: '核心并行范式', value: '3D Parallelism (Tensor + Pipeline + Data)'},
     {label: 'TP 通信语义', value: 'Column Parallel + Row Parallel (All-Reduce)'},
-    {label: 'PP 调度算法', value: '1F1B (One Forward One Backward) 气泡最小化'},
+    {label: 'PP 调度算法', value: '1F1B 交替执行前向与反向'},
     {label: '通信网络拓扑', value: 'NVLink 900GB/s (节点内) + InfiniBand RDMA (节点间)'},
     {label: '显存节省技术', value: 'Activation Checkpointing (重算) + FlashAttention'}
   ]}
@@ -43,7 +43,7 @@ import PyRunner from '@site/src/components/PyRunner';
 
 Megatron-LM 的核心设计用意在于：**构建 <GlossaryTerm term="3D 混合并行 (3D Parallelism)" definition="3D 混合并行 (3D Parallelism)：Megatron-LM 创导的大模型切分范式。在节点内利用 NVLink 运行张量并行 (TP)，切分矩阵乘法；在节点间运行流水线并行 (PP)，切分模型网络层；在外层运行数据并行 (DP)，切分训练 Batch。三维交织实现了万卡算力的高效释放。">3D 混合并行 (3D Parallelism)</GlossaryTerm>、列/行张量切分与 <GlossaryTerm term="1F1B 流水线调度" definition="1F1B 流水线调度：One Forward One Backward。Megatron-LM 在流水线并行 (PP) 中采用的微批次调度算法。GPU 在完成一个 Micro-batch 的前向传播 (Forward) 后，交替执行后向传播 (Backward)，使得显存中积压的激活值得到及时释放，同时将流水线气泡 (Bubble) 降至最低。">1F1B 流水线调度</GlossaryTerm>**。
 - **列并行与行并行（Column & Row Parallelism）**：在 Multi-Head Attention 和 MLP 模块中，将权重矩阵按列切分（Column Parallel）或按行切分（Row Parallel）。利用单节点内 **900 GB/s NVLink** 物理极速带宽，在每个 Transformer Layer 内仅需 2 次 `All-Reduce` 即可完成协同计算。
-- **1F1B (One Forward One Backward) 调度**：将训练 Batch 拆分为 N 个 Micro-batches。GPU 交替执行一个 Forward 紧跟一个 Backward，不仅将显存中存留的激活值物理开销降为常数级，还将流水线气泡时间占比降至 (P - 1) / m（其中 P 为流水线深度，m 为微批次数量）。
+- **1F1B 调度**：预热后交替处理不同微批的前向与反向，尽早释放反向计算已经使用过的激活值。与先完成所有前向的调度相比，主要收益是降低峰值激活内存。流水线空闲时间还取决于阶段数、微批数量、通信和阶段负载。
 - **激活重算（Activation Checkpointing）**：不保存前向传播中所有的中间激活值，而是在反向传播时实时“重新计算”，以 20% 的算力开销换取 80% 的显存节省。
 
 ```mermaid
@@ -374,7 +374,7 @@ print("\\n[Result] 张量与流水线3D并行切分验证成功")
       q: '在 NVIDIA Megatron-LM 的 3D 混合并行（3D Parallelism）架构中，为什么“张量并行（Tensor Parallelism）”必须硬性限制在单个 DGX 节点内部（通常 8 张 GPU），而不能跨节点扩展？',
       options: [
         'A. 因为 NVIDIA 官方禁止跨节点使用张量并行',
-        'B. 张量并行在每个 Transformer Layer 内都需要高频触发 All-Reduce 通信。节点内具备 900GB/s 的极速 NVLink/NVSwitch 物理总线，而跨节点网卡带宽（如 400Gbps）远低于 NVLink，若跨节点运行会导致 GPU 严重 Stall 空转',
+        'B. 层内张量通信频繁，优先使用节点内高速互联',
         'C. 因为节点外的网线颜色与节点内不一样',
         'D. 主要是为了给机房节省冷却电费'
       ],
@@ -382,21 +382,21 @@ print("\\n[Result] 张量与流水线3D并行切分验证成功")
       explain: 'TP 对通信带宽极度敏感。每个 Layer 内都需要多次 All-Reduce，因此必须限制在拥有 900GB/s NVLink 总线的单节点内，而跨节点则交给通信开销较小的流水线并行（PP）与数据并行（DP）。'
     },
     {
-      q: 'Megatron-LM 在流水线并行（Pipeline Parallelism）中采用的“1F1B（One Forward One Backward）”调度算法相比于传统的流水线调度带来了什么核心优势？',
+      q: '对比先做全部前向再做全部反向，非交错 1F1B 调度在训练中的主要显存收益是什么？',
       options: [
         'A. 能够将 GPU 的运行温度瞬间降低 50 度',
-        'B. 极大地节省了显存并降低了气泡时间。通过让 GPU 1 前向 1 反向交替执行，使得后向传播能及时释放前面微批次积累的激活值显存，将显存占用限制在常数级，且流水线气泡显著收缩',
+        'B. 交替前向和反向计算，及时释放已用完的激活值',
         'C. 自动将训练数据集中的错别字修改正确',
-        'D. 强制要求所有微批次的输入全为 0'
+        'D. 要求所有微批次的输入全为 0'
       ],
       answer: 1,
-      explain: '1F1B 调度是流水线并行的救星。通过交替执行前向与反向传播，使激活值显存能够及时被释放，消除了显存爆仓（OOM）隐患，同时将气泡占比压缩至最低。'
+      explain: '完成预热后，交替进行不同微批次的前向与反向，可以更早释放激活。峰值还取决于流水线深度和微批数量。仅改变先后顺序不必然缩短流水线气泡。'
     },
     {
       q: '在 Megatron-LM 的 MLP 块中，为什么将第一层线性层设为“列并行（Column Parallel）”，第二层设为“行并行（Row Parallel）”？',
       options: [
         'A. 只是为了让代码看起来更对称漂亮',
-        'B. 这种优雅的组合使得第一层 MatMul 算完后完全无需跨 GPU 通信，可以直接将结果输入第二层行并行 MatMul，整个 MLP 块仅需在末尾执行 1 次 All-Reduce 累加即可完成协同计算',
+        'B. 让中间分片直接进入下一层，在输出端归约部分结果',
         'C. 因为 PyTorch 语法不支持连续两次列并行',
         'D. 为了防止 GPU 核心计算时出现浮点数溢出'
       ],

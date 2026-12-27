@@ -169,7 +169,7 @@ def create_order(command, idempotency_key, store):
       q: '在 Cache-Aside 模式中，为什么通常选择“先更新数据库，再删除缓存”而不是“更新数据库，同时更新缓存”？',
       options: [
         'A. 因为删除操作在 Redis 中比更新操作执行速度慢，能减少并发冲突',
-        'B. 因为如果两个写操作并发进行，更新缓存容易因乱序导致缓存中存入脏数据；而删除缓存虽然会导致下一次读 Miss，但能保证后续读取的是数据库最新值',
+        'B. 并发更新可能乱序，较早的值反而覆盖较新的缓存',
         'C. 因为 Redis 不支持直接更新 Key 的值，只能删除后重新插入',
         'D. 因为删除缓存可以节省 Redis 的内存空间'
       ],
@@ -179,9 +179,9 @@ def create_order(command, idempotency_key, store):
     {
       q: '消息队列在引入“异步削峰”和“系统解耦”的同时，最常给下游服务带来的分布式挑战是什么？',
       options: [
-        'A. 消息百分之百会丢失，导致数据不一致',
+        'A. 消息完全会丢失，导致数据不一致',
         'B. 导致网络带宽瞬间占满，瘫痪整个集群',
-        'C. 消息重复投递（At Least Once 保证）与消息乱序，要求下游消费者必须具备幂等处理和有序处理的能力',
+        'C. 重复投递与乱序，需要去重和顺序控制',
         'D. 消息队列会导致数据库所有表锁死'
       ],
       answer: 2,
@@ -190,9 +190,9 @@ def create_order(command, idempotency_key, store):
     {
       q: '下列哪项操作在设计上天然是幂等的，不需要额外引入幂等键（Idempotency Key）？',
       options: [
-        'A. 将用户的账户余额减少 100 元 (update balance = balance - 100)',
+        'A. 把账户余额扣减固定金额',
         'B. 在订单表中插入一条新的订单记录 (insert into orders...)',
-        'C. 将用户的状态字段设置为已激活 (update users set status = "active" where id = 123)',
+        'C. 把指定用户的状态直接设为已激活',
         'D. 向购物车中添加一件商品 (add item to cart)'
       ],
       answer: 2,

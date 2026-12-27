@@ -286,7 +286,7 @@ VirtualNodeID_{i, j} = Hash(NodeIP_i + "#VNODE-" + j)
       q: '为什么 CDN 的 GSLB 智能 DNS 需要支持 EDNS0 (Client Subnet) 协议？',
       options: [
         'A. 为了防止 DNS 被 Hacker 篡改',
-        'B. 因为传统的 DNS 查询只携带 Local DNS (ISP) 的 IP，使用公共 DNS (如 8.8.8.8) 会导致用户被错误调度到远方节点',
+        'B. 权威服务器通常只看到递归解析器的来源地址',
         'C. 为了将 IPv4 地址自动转换为 IPv6',
         'D. 为了加密 DNS 报文'
       ],
@@ -297,7 +297,7 @@ VirtualNodeID_{i, j} = Hash(NodeIP_i + "#VNODE-" + j)
       q: 'CDN 边缘机房内部多台服务器之间为什么常用『一致性哈希 (Consistent Hashing)』来管理缓存？',
       options: [
         'A. 保证所有服务器存储完全一样的内容以防止单点故障',
-        'B. 将文件按 URL 散列分片，防止每台机器重复存储相同文件，同时在节点增减时仅影响 1/N 缓存',
+        'B. 按 URL 分配缓存节点，减少重复存储并提高局部性',
         'C. 为了自动压缩图片尺寸',
         'D. 提升 TLS 握手速度'
       ],
@@ -307,7 +307,7 @@ VirtualNodeID_{i, j} = Hash(NodeIP_i + "#VNODE-" + j)
     {
       q: '当热点新闻突发导致百万用户同时请求同一个缺失的 URL 时，CDN 靠什么机制防止源站瞬间崩溃？',
       options: [
-        'A. Collapse Forwarding (回源坍缩合并)，将所有并发请求挂起，仅发 1 次回源请求后共享结果',
+        'A. 合并同一缓存键的并发回源请求',
         'B. 直接向所有用户返回 404 错误',
         'C. 强制限制用户打字速度',
         'D. 自动关闭 CDN 所有节点'

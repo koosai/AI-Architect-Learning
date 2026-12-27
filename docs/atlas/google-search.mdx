@@ -377,9 +377,9 @@ Google 搜索系统架构的升级，是支撑互联网内容大爆炸的典型�
   events={[
     {
       year: '1998',
-      title: 'Stanford 原型系统：MapReduce 奠基',
-      why: '斯坦福大学早期的单机原型系统在面对百万级网页时，磁盘 I/O 成为死锁瓶颈，急需一种能用廉价 PC 机群横向扩展的批量计算框架。',
-      change: 'Larry Page 与 Sergey Brin 提出倒排索引与 PageRank 算法；后续引入了 GFS、MapReduce 和 Bigtable “三驾马车”，通过批处理构建倒排索引。'
+      title: '斯坦福搜索原型与 PageRank',
+      why: '只按关键词匹配难以评估网页的重要性。',
+      change: '利用链接结构和文本信息对结果排序。GFS 和 MapReduce 论文分别发表于 2003 年和 2004 年，不能倒推为 1998 年原型的实现。'
     },
     {
       year: '2010',
@@ -491,7 +491,7 @@ Google 搜索在三平面协同及在线检索上面临着多个维度的架构�
       q: 'Google Caffeine 架构引入 Percolator 事务引擎来取代 MapReduce 批量索引构建，最核心的动因是什么？',
       options: [
         'A. 因为 Bigtable 无法支持 MapReduce 的并行文件写入',
-        'B. 为了解决 MapReduce 批量计算的高昂重算延迟。通过在 Bigtable 上实现增量事务更新，网页能够被“抓取即索引”，时效性由天/周级缩短为分钟级',
+        'B. 把整批重建改为增量更新，缩短网页变化到可检索之间的时间',
         'C. 降低倒排索引的压缩率以节约内存',
         'D. 绕过 Robots.txt 协议以强行抓取被屏蔽的隐私网页'
       ],
@@ -502,7 +502,7 @@ Google 搜索在三平面协同及在线检索上面临着多个维度的架构�
       q: '在 Google 检索服务平面中，GWS、Superroot、Index Servers (IS) 与 Doc Servers (DS) 之间的协作逻辑，以下描述正确的是：',
       options: [
         'A. 用户请求直接打到 Doc Servers，Doc Servers 负责捞取倒排链，最后交给 Index Servers 压缩',
-        'B. GWS 接收请求并派发给 Superroot。Superroot 广播查询给数千台 Index Servers (IS，内存倒排检索)，IS 返回 Top K 匹配的 DocID；Superroot 归并后向 Doc Servers (DS) 获取具体网页正文摘要 (Snippet) 并拼接结果',
+        'B. 前端分发查询，各索引分片并行返回候选，上层合并、排序并生成摘要',
         'C. Index Servers 和 Doc Servers 都是冷备份节点，只有在 Percolator 故障时才被唤醒',
         'D. 每次查询都需要让 Superroot 扫描 Bigtable 上的全部原始 HTML 数据'
       ],
@@ -512,8 +512,8 @@ Google 搜索在三平面协同及在线检索上面临着多个维度的架构�
     {
       q: '关于倒排索引（Inverted Index）中差分编码（Delta Encoding）与变长整型（Varint）压缩的原理，以下哪项陈述是正确的？',
       options: [
-        'A. 差分编码是为了将所有的 DocID 全部加密成无规律的散列哈希以防数据泄漏',
-        'B. 由于 Postings List 中的 DocID 是递增排列的，通过只存储与前一个 ID 的差值，可以使数字变得极小；再使用变长整型只为小数字分配 1 个字节，能将平均存储开销压缩 70% 以上，极大缓解内存压力',
+        'A. 差分编码是为了将所有 DocID 全部加密成无规律的散列哈希以防数据泄漏',
+        'B. 按文档编号排序后存相邻差值，较小的间隔更易用变长编码压缩',
         'C. Varint 压缩会显著降低 Index Servers 的检索并行度',
         'D. 变长整型压缩在 Docusaurus 静态网页生成时用于解决 broken links 警告'
       ],

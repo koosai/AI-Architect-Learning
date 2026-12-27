@@ -11,6 +11,7 @@
 # Temporary debug scripts and logs
 *.mjs
 !/scripts/quality-gate.mjs
+!/scripts/quiz-audit.mjs
 mermaid_errors.json
 /*.py
 !/scripts/audit_quality_gates.py

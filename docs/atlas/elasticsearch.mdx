@@ -341,10 +341,10 @@ $$Shard = (Hash(routing\_value) + ID) \% number\_of\_primary\_shards$$
       change: '引入 Doc Values 列存机制（基于磁盘的连续紧凑存储，不占用 JVM 堆内存），并逐步将其设为非 Analyzed 字段的默认存储，使 ES 具备了高吞吐的 OLAP 聚合分析能力。'
     },
     {
-      year: '2019 (7.x+)',
-      title: 'Raft-based 一致性共识重构',
-      why: 'Zen Discovery 一致性在配置繁琐（开发者经常忘记配 N/2 + 1 导致脑裂）且在大集群频繁动态伸缩时，状态发布较慢。',
-      change: '重新编写集群共识层，推出自研的 Raft-based 一致性模块。去除了 `minimum_master_nodes` 配置，实现开箱即用的分布式安全选举与毫秒级集群状态发布。'
+      year: '2019（7.0）',
+      title: '集群协调子系统重构',
+      why: '手动维护主节点选举门槛容易导致配置错误。',
+      change: '新协调机制自动管理投票配置并使用法定人数提交集群状态。这里讨论 Elasticsearch 自己的实现，避免把它等同于标准 Raft。'
     }
   ]}
 />
@@ -435,7 +435,7 @@ $$Shard = (Hash(routing\_value) + ID) \% number\_of\_primary\_shards$$
       q: '在 Elasticsearch 写入请求确认成功（Acknowledge）后、执行 Refresh 操作前，为什么文档依然无法被搜索到？',
       options: [
         'A. 因为此时数据已经被 Translog 物理擦除了',
-        'B. 新写入的文档仅存放于 Memory Index Buffer 和 Translog 中，尚未编译为 Lucene 可识别的、只读的“段（Segment）”倒排结构。只有经 Refresh 转换并挂载至操作系统 Page Cache 后，该数据才真正可读',
+        'B. 新文档经刷新后才进入可搜索的段，因此搜索存在短暂延迟',
         'C. 数据库必须等到 JVM 发生 Full GC 才会自动建立索引',
         'D. 协调节点在没有 API Key 时会自动短路所有读取动作'
       ],
@@ -446,8 +446,8 @@ $$Shard = (Hash(routing\_value) + ID) \% number\_of\_primary\_shards$$
       q: '为什么 Elasticsearch 规定索引的 Primary Shards（主分片）数量在创建后严格禁止修改？',
       options: [
         'A. 因为更改分片数会导致 React/Docusaurus 前端在本地编译时抛出 broken links 错误',
-        'B. 为了防止集群脑裂（Split-Brain）协议失效',
-        'C. 路由公式为 Shard = Hash(routing_value) % 分片数。如果修改了分片数（即分母发生改变），历史存量文档计算出的 Shard 目标数值全部会发生偏移，导致无法通过主键路由召回存量数据',
+        'B. 为了防止集群脑裂协议失效',
+        'C. 按路由键哈希确定目标主分片，同一键可定向查询，分布不均也可能造成热点',
         'D. 因为 Lucene 规定每个段的文件句柄数必须是质数'
       ],
       answer: 2,
@@ -457,7 +457,7 @@ $$Shard = (Hash(routing\_value) + ID) \% number\_of\_primary\_shards$$
       q: '在处理海量指标数据（如 Kibana 大屏聚合统计）时，Doc Values（列存）相比 Fielddata（内存动态加载）的核心架构优势是：',
       options: [
         'A. 提高全文检索的同义词命中率',
-        'B. Doc Values 是在写入时就与倒排索引同步写入磁盘的列存结构，聚合时可直接读取磁盘文件并借助 OS Page Cache，不需要耗费 JVM 堆内存动态重组，彻底规避了因 Fielddata 机制引发的 OOM 崩溃与 GC 卡顿',
+        'B. 索引时构建面向列的磁盘结构，供排序与聚合直接读取',
         'C. 它实现了 100% 强一致性的分布式两阶段提交',
         'D. 它完全取消了对 Apache Lucene 段结构的物理依赖'
       ],

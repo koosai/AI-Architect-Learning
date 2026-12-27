@@ -424,7 +424,7 @@ print("\\n[Result] 流水线DAG调度与Runner隔离验证成功")
       q: 'GitLab Runner 为什么要采用客户端向 Server 进行 HTTPS 长轮询（Long Polling）“拉取（Pull）”任务的架构，而不是像传统 Jenkins 那样由 Server 主动“推送（Push）”任务？',
       options: [
         'A. 因为 Go 语言不支持编写任何网络 Socket 接收监听代码',
-        'B. Runner 主动拉取模式无需在企业内网或边缘节点开放任何入站端口，天然穿透防火墙与 NAT，安全性极佳；同时消除了 Server 维护数万个主动长连接的单点性能崩塌',
+        'B. 由运行器向外发起连接，无需给内部执行节点开放入站端口',
         'C. 因为主动推送模式会导致每次构建自动扣除开发者的个人信用卡额度',
         'D. 因为拉取模式能够强制将所有编译好的代码删除以节省物理空间'
       ],
@@ -435,8 +435,8 @@ print("\\n[Result] 流水线DAG调度与Runner隔离验证成功")
       q: '在 GitLab CI 中，`needs` 关键字引入的 DAG 拓扑调度相较于传统的 Stage 串行屏障调度解决了什么重大效率问题？',
       options: [
         'A. 解决了 YAML 语法文件不能超过 10 行的限制',
-        'B. 拆除了 Stage 屏障。Job 只需声明精确的前置依赖，一旦依赖完成即可被立即拉起并发执行，无需死板地等待同 Stage 内其他耗时极长的无关 Job，大大缩短了 Pipeline 总耗时',
-        'C. 强制将所有的构建任务放在主节点的 RAM 内存中运行',
+        'B. 声明直接依赖，前置任务完成后即可运行，无需等待整个阶段',
+        'C. 强制将所有构建任务放在主节点的 RAM 内存中运行',
         'D. 自动将 Python 代码翻译为 C 语言代码'
       ],
       answer: 1,
@@ -446,8 +446,8 @@ print("\\n[Result] 流水线DAG调度与Runner隔离验证成功")
       q: '关于 GitLab CI 中的 Artifacts（构建产物）与 Cache（构建缓存）的区别，下列哪项描述是正确的？',
       options: [
         'A. Artifacts 用于在不同 Pipeline 之间复用依赖；Cache 用于在同一个 Pipeline 内传输编译结果',
-        'B. Artifacts 用于在同一个 Pipeline 的不同 Job 之间传递编译生成的物理二进制包/结果；而 Cache 用于在同一个分支的不同次 Pipeline 运行之间复用下载好的依赖库 (如 node_modules) 以加速后续编译',
-        'C. 两者完全相同，没有任何物理上的区别',
+        'B. 制品传递任务输出，缓存用于复用依赖等可重建内容',
+        'C. 两者完全相同，没有任何的区别',
         'D. Cache 的数据会自动保存到物理 CPU 的 L1 Cache 硬件中'
       ],
       answer: 1,

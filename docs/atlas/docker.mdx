@@ -387,9 +387,9 @@ Docker 彻底颠覆了云计算和软件交付生态，引发了长达十余年�
     },
     {
       year: '2014',
-      title: 'libcontainer 与自主内核时代',
-      why: 'LXC 的代码迭代不受 Docker 团队控制，且不同发行版兼容性差，急需一套稳定、纯粹的 Go 语言内核底层实现。',
-      change: '废除 LXC，自研纯 Go 开发的 `libcontainer`，实现了直接与 Linux 内核 Cgroups 和 Namespaces 的原生握手。'
+      title: 'libcontainer 成为默认执行驱动',
+      why: 'Docker 需要直接组织 Linux 的隔离与资源管理接口。',
+      change: 'libcontainer 通过宿主内核的 namespaces 和 cgroups 管理容器，容器仍然共享 Linux 内核。'
     },
     {
       year: '2015-2016',
@@ -632,7 +632,7 @@ else:
       q: '在 Docker 容器技术中，关于 Linux Namespaces 与 Cgroups 分别扮演的角色，以下描述最准确的是哪一项？',
       options: [
         'A. Namespaces 用来限制容器最大可以使用的物理内存大小，Cgroups 用来隔离容器内的进程号与主机名',
-        'B. Namespaces 负责进行视图层面的“隔离”，让容器自认为拥有独立的网络、进程树与挂载点；Cgroups 负责进行物理资源层面的“限额”，给容器的 CPU、内存使用划定硬性红线',
+        'B. 命名空间隔离进程的资源视图，控制组负责资源计量与限制',
         'C. Namespaces 是容器专用的虚拟 CPU 硬件，Cgroups 是容器专用的虚拟内存条',
         'D. 它们都是虚拟的操作系统，相互之间通过 Raft 共识强同步'
       ],
@@ -644,7 +644,7 @@ else:
       options: [
         'A. 强行报错返回 READ_ONLY_FILESYSTEM 错误，禁止任何写入',
         'B. 绕过宿主机，直接在共享的只读镜像物理文件 hosts 上直接修改，导致其他所有运行同镜像的容器数据被同步篡改',
-        'C. 触发 Copy-up 算法：系统内核在可写层（upperdir）中创建 hosts 文件的全新副本，并将只读层（lowerdir）的 hosts 内容拷贝至此，随后的修改与以后的读取都重定向到该可写层副本上',
+        'C. 将被修改的下层文件复制到可写层，后续修改落在上层',
         'D. 利用 Zlib 压缩算法在内存中强行伪造一个虚拟磁盘分区'
       ],
       answer: 2,
@@ -655,7 +655,7 @@ else:
       options: [
         'A. 将所有容器中的 root 用户强制降级为普通无特权 guest 用户，禁止其执行任何 ls 等常用命令',
         'B. 强制容器在网络发包时只能使用 SSL 加密隧道，且每个文件都只能用 RSA2048 加密存储',
-        'C. 通过 Linux Capabilities 裁剪掉容器内 root 用户的危险特权（如修改时钟、加载内核模块等），并默认绑定 Seccomp 系统调用白名单拦截高危内核函数调用',
+        'C. 按最小权限保留所需能力，结合系统调用过滤等控制缩小权限范围',
         'D. 动态将所有容器内的进程转换为 WebAssembly 沙箱包再执行'
       ],
       answer: 2,

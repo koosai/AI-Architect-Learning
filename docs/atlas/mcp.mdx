@@ -22,7 +22,7 @@ import PyRunner from '@site/src/components/PyRunner';
   oneLiner="MCP (Model Context Protocol / 模型上下文协议) 是 AI 智能体时代解决模型与外部工具/上下文割裂的革命性开源标准。借鉴 IDE 编译器设计中的语言服务器协议 (LSP) 以及硬件通信中的 USB 总线协议，MCP 确立了 Host (主控客户端) 与 Server (工具服务器) 之间标准化、双向解耦的 JSON-RPC 2.0 对接规范。通过消除传统 AI 集成中点对点（Ad-hoc）的胶水代码，MCP 实现了任何模型客户端即插即用任意本地或云端工具，并提供了资源寻址、提示词注入与安全沙箱执行的统一框架。"
   stats={[
     {label: '定位与类别', value: '大语言模型 (LLM) 与外部数据/工具解耦的上下文通信标准'},
-    {label: '网络与传输层', value: 'JSON-RPC 2.0 (Stdio 双工管道 / HTTP SSE 异步长连)'},
+    {label: '网络与传输层', value: 'JSON-RPC 2.0（stdio / Streamable HTTP）'},
     {label: '核心角色拓扑', value: 'Host (主控端/IDE) + Client (RPC 客户端) + Server (工具端)'},
     {label: '三大原语对象', value: 'Resources (只读资源) / Prompts (模板注入) / Tools (函数执行)'},
     {label: '运行时特性', value: '运行时动态发现 (Dynamic Discovery) + 双向能力协商'},
@@ -33,7 +33,7 @@ import PyRunner from '@site/src/components/PyRunner';
 :::info 对应课程概念
 本案例融合了以下课程核心概念：
 *   **RPC 通信协议与序列化（Month 1 系统基础）**：MCP 协议采用经典的 JSON-RPC 2.0 帧进行消息封装，是分布式通信中远程过程调用与消息流控的标杆。
-*   **动态插件与热插拔设计（Month 1 软件架构）**：Host 通过 Stdio / SSE 在运行时动态发现 Server 的 Schema 能力，应用了软件解耦与模块化设计。
+*   **工具发现**：客户端协商服务端能力后，可通过 tools/list 取得工具清单和参数模式。宿主仍需决定授予哪些权限。
 *   **安全沙箱与进程通信（Month 1 操作系统）**：Host 将每个 MCP Server 作为独立沙箱子进程拉起，通过标准输入输出（Stdio）进行物理通信，是多进程隔离的实践。
 *   **上下文缓存与数据路由（Month 3 数据获取）**：Resources 只读原语定义了基于 URI Scheme 的统一寻址，是分布式资源路由与上下文分块加载的设计。
 :::
@@ -56,12 +56,12 @@ import PyRunner from '@site/src/components/PyRunner';
         *   **Host（主控端）**：决策大脑，负责承载 LLM 并且在宿主环境控制用户的安全授权（如 IDE 或是智能体框架）。
         *   **Client（客户端）**：嵌入在 Host 内部的协议驱动器，负责与 Server 建立 JSON-RPC 信道。
         *   **Server（工具服务器）**：独立的低耦合进程，专门暴露自己的 Resources、Prompts 与 Tools。
-    *   任何 Host 只要实现了 MCP Client 驱动，就可以通过标准 Stdio 管道或 SSE 网络即插即用任何开发者编写的 MCP Server，将集成成本由 `N * M` 暴跌为 `N + M` 的线形规模。
+    *   以 2025-06-18 规范为准，标准传输包括 stdio 和 Streamable HTTP。旧版 HTTP+SSE 仅在兼容旧实现时使用。
 
 <DesignIntent
   problem="如何设计一套能够解耦大模型客户端与层出不穷外部数据源及工具、支持运行时动态能力发现、同时能在本地和远程分布式环境下提供统一安全控制的上下文传输标准协议。"
   users="AI Agent 开发者、IDE 厂商（如 VS Code、Cursor 开发者）、提供大模型工具服务的 SaaS 厂商，以及致力于构建无主单点耦合 AI 生态的系统架构师。"
-  devices="Host 应用程序拉起的本地沙箱子进程（通过标准输入输出 Stdio 进行物理双向管道通信），或者通过 HTTP / Server-Sent Events (SSE) 协议连接的远程边缘微服务。"
+  devices="本地 stdio 子进程或支持 Streamable HTTP 的远程服务。进程分离本身不提供沙箱。"
   goals={[
     '架构解耦化：彻底废除模型专有的工具胶水代码，将工具接入成本由几何级（N*M）降为线形级（N+M）',
     '即插即用（Plug-and-Play）：Host 与 Server 之间通过 initialize 握手，在运行时动态发现对方的资源与工具 Schema，无需重启应用',
@@ -70,7 +70,7 @@ import PyRunner from '@site/src/components/PyRunner';
   ]}
   constraints={[
     '本地进程通信的 I/O 损耗：在 Stdio 通道下，大容量数据（如读取 10MB 的源代码文件）需要经过频繁的 JSON 序列化与反序列化，容易在 I/O 管道上形成拥堵，需要优化分块传输',
-    '远程 SSE 状态丢失：相较于本地双向 Stdio，远程 HTTP 传输采用 Server-Sent Events（单向推送）配合客户端 POST 请求模拟双工，在网络抖动时需建立高容错的 Session 保持机制',
+    '远程传输：客户端要处理网络中断、会话失效和重新初始化，写操作重试前还应考虑幂等。',
     '安全控制的动态妥协：当 Agent 自动链式调用 Tools 时，过于严苛的权限确认会破坏自动化流体验，而完全放开则会面临勒索软件或数据泄露风险，必须在协议层提供非对称的声明机制'
   ]}
   firstStep="规范 JSON-RPC 2.0 请求、响应与通知信封；设计本地 Stdio 双工进程管道读写管理器；实现 Host 宿主主动拦截与授权卡点；制定基于 JSON Schema 的工具验证器。"
@@ -96,7 +96,7 @@ mindmap
     通信与传输
       JSON-RPC 2.0 信封
       Stdio 本地双向管道
-      SSE 远程 HTTP 流
+      Streamable HTTP
     运行时机制
       初始化握手能力协商
       变更通知机制
@@ -129,7 +129,7 @@ mindmap
         label: '传输机制 (Transport)',
         children: [
           { label: '本地 Stdio 双工管道' },
-          { label: '远程 SSE / HTTP Post' },
+          { label: '远程 Streamable HTTP' },
           { label: 'JSON-RPC 2.0 标准信封' }
         ]
       }
@@ -158,7 +158,7 @@ graph TB
   end
   
   subgraph RemoteNetwork ["企业外部网络"]
-    IdeHost <--->|"4. 远程 HTTP SSE 双工长连接 (MCP)"| RemoteMcpServer["GitHub 远程控制 MCP Server"]:::server
+    IdeHost <--->|"4. Streamable HTTP"| RemoteMcpServer["远程 MCP 服务"]
   end
 ```
 
@@ -175,7 +175,7 @@ graph TB
     IdeApp["Host 业务逻辑 (如 IDE 编辑器核心)"]:::app -->|"1. 控制生命周期"| ClientManager["MCP 客户端生命周期管理器"]:::app
     
     ClientManager <--->|"2. 挂载物理驱动"| StdioClient["Stdio 传输驱动器"]:::client
-    ClientManager <--->|"2. 挂载物理驱动"| SseClient["SSE 传输驱动器"]:::client
+    ClientManager <--->|"2. 建立连接"| SseClient["Streamable HTTP 客户端"]:::client
   end
 
   subgraph OSProcessBoundary ["操作系统独立子进程"]
@@ -185,7 +185,7 @@ graph TB
   end
 
   subgraph RemoteServerContainer ["远程云端容器"]
-    SseClient <--->|"5. JSON-RPC (HTTP SSE / POST)"| SseServerEndpoint["SSE 远程服务端监听器"]:::conn
+    SseClient <--->|"5. HTTP POST / 可选 SSE"| SseServerEndpoint["MCP 端点"]
     SseServerEndpoint <--->|"6. 执行逻辑"| CloudMcpServer["MCP 远程云端 Server"]:::server
   end
 ```
@@ -217,7 +217,7 @@ graph LR
   subgraph StandardBus ["MCP USB-like 协议总线"]
     HostHub <--->|"2. Stdio 物理通道 1"| LocalServer["文件管理 Server"]:::server
     HostHub <--->|"2. Stdio 物理通道 2"| DatabaseServer["SQL 查询 Server"]:::server
-    HostHub <--->|"2. SSE 网络通道 3"| RemoteSlackServer["Slack 推送 Server"]:::server
+    HostHub <--->|"2. Streamable HTTP"| RemoteSlackServer["远程通知服务"]:::server
   end
 ```
 
@@ -225,7 +225,7 @@ graph LR
 
 ### 4b. JSON-RPC 协议通道与运行时初始化握手
 
-Host 启动一个 MCP Server 时，会在物理 Stdio/SSE 连接建立的瞬间执行**初始化握手协议**以交换彼此的能力（Capabilities）：
+建立传输后，客户端通过 **initialize** 协商版本与能力，收到成功结果后发送 **notifications/initialized** 通知。下方实验保留 2024-11-05 版本号，以演示旧版握手。
 1.  **`initialize` 阶段**：
     *   Host 向 Server 发送 `initialize` 请求，携带 Host 自身的客户端信息以及它所期待的协议版本。
     *   Server 回复自身的名称、版本，以及它能够提供的核心能力 Schema（如是否支持只读 `resources`、是否提供模板 `prompts`、是否支持动作 `tools`，以及是否支持变更通知 `listChanged`）。
@@ -315,7 +315,7 @@ sequenceDiagram
 
 ### 5a. JSON-RPC 2.0 消息信封字段格式
 
-MCP 在 Stdio/SSE 通道中流转的所有消息帧，均强制封装在标准的 JSON-RPC 2.0 协议信封中：
+MCP 使用 JSON-RPC 2.0 表达请求、响应和通知。不同传输的消息边界规则不同。
 
 ```mermaid
 graph TD
@@ -377,24 +377,26 @@ MCP 协议虽然年轻，但它迅速演进为了 AI 智能体生态最瞩目的
     },
     {
       year: '2024 年 11 月',
-      title: 'Anthropic 正式开源 Model Context Protocol v1',
-      why: '为了彻底打破大模型与上下文、本地资源之间的接口鸿沟，Anthropic 借鉴微软 LSP 的思路，研发并推出了开源的 MCP 协议。',
-      change: '定义了标准的 Host-Server 对等连接协议，开源了支持 TypeScript 与 Python 的双重 SDK，并将 Stdio 和 SSE 作为标准传输规范，发布即引发开源社区震动。'
+      title: 'MCP 初版协议',
+      why: '不同应用重复编写外部工具的连接代码。',
+      change: '宿主管理客户端，客户端与服务端协商能力。初版标准传输包括 stdio 和 HTTP+SSE。'
     },
     {
-      year: '2025 年初',
-      title: 'IDE 厂商巨头接入与本地生态爆发',
-      why: 'Cursor、Claude Desktop、VS Code 等主流模型编辑器在实际开发中需要极速接入本地 Git、Postgres、Docker 以及终端控制。',
-      change: '各大主流 Host（客户端）全面原生支持配置外部 MCP 接口；GitHub、PostgreSQL、Docker 官方相继发布针对 MCP Server 的标准化容器镜像，即插即用生态基本建立。'
+      year: '2025 年 3 月',
+      title: '引入 Streamable HTTP',
+      why: '旧版 HTTP+SSE 要求管理不同端点和长连接。',
+      change: '2025-03-26 版引入统一 MCP 端点。客户端通过 POST 发送消息，响应可为 JSON 或 SSE，具体取决于消息类型与协商结果。'
     },
     {
-      year: '2025 至今',
-      title: '去中心化 Agent 联邦与多模态管道升级',
-      why: '随着自主智能体（Autonomous Agents）在全球级生产环境落地，本地 Stdio 子进程的模式无法满足分布式云原生协作需求；同时，多模态（图像、音频）交互资源日益增多。',
-      change: '支持通过安全的 HTTPS / SSE 双向 Session 进行动态云端寻址；在协议层扩展对二进制媒体文件（MIME image/webp, audio/wav）的原生序列化流式封装，形成了万物皆可 MCP 的新格局。'
+      year: '2025 年 6 月',
+      title: '授权与能力更新',
+      why: '远程服务需要明确资源和授权服务器之间的边界。',
+      change: '2025-06-18 版将支持授权的 MCP 服务端定位为 OAuth 资源服务器，并引入受保护资源元数据发现机制。具体接入应以双方协商的协议版本为准。'
     }
   ]}
 />
+
+**延伸核对**　[2025年3月传输变更](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-03-26/changelog.mdx) · [2025年6月授权变更](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/changelog.mdx)
 
 ---
 
@@ -444,7 +446,7 @@ MCP 协议在极简对接、通信性能开销以及安全性控制方面做出�
     {
       name: 'Model Context Protocol (MCP 模式)',
       scores: [5, 3, 5, 3, 3],
-      note: '通过 Host-Server 的双向解耦与标准的 JSON-RPC 原语，达成了近乎完美的即插即用扩展能力，且物理子进程隔离赋予了极高的安全防线。缺点是频繁的 JSON Stdio 序列化在处理超大文本时会有 CPU 损耗，且远程长连在网络抖动时其 SSE 长连接重建机制存在轻微时延，多模态大文件的传输效率一般。',
+      note: '宿主统一管理客户端。接入工具前应核对协议版本、能力、权限与运行环境。',
       whenToUse: 'IDE 模型工具接入、Agent 流程自动化、需要严格进程权限防线与多源异构上下文快速拼装的复杂智能体工程。'
     },
     {
@@ -640,11 +642,11 @@ else:
     2.  大语言模型的权重加载、前向传播、文本生成等大脑决策工作，依然运行在 Host（主控端）连通的底层大模型服务商（如 OpenAI, Anthropic）或者本地的推理引擎（如 vLLM, Ollama）上。
     3.  MCP 的全部职责在于：将“大脑”判定出需要执行的工具动作（如执行 SQL），以格式化的 JSON-RPC 传递给真正存放数据的 Server。它充当的是**总线物理接口**的角色，而非算力核本身。
 
-### 误解 2：MCP 本地 Stdio（标准输入输出）和远程 SSE（服务发送事件）的传输性能完全一致，可以无缝替换
-*   **澄清**：两者在物理运行、吞吐上限以及网络延迟上有极大的架构差距。
-    1.  **本地 Stdio 管道**：基于 OS 内存缓冲双工，没有网络传输物理损耗，延迟低于 1 毫秒。然而，所有数据均运行在本地，一旦需要传输大型多模态文件（如 4K 图像或视频片段），Stdio 的高频文本序列化会占满 CPU 单核，引发 Host 编辑器卡顿。
-    2.  **远程 SSE 管道**：基于 HTTP 协议，网络包跨越机房面临毫秒级的物理传输时延，且由于 HTTP SSE 协议是**单向推送协议**，Server 往 Client 发通知很简单，但 Client 往 Server 发请求（如调用 Tools）必须额外封装并发起独立的 `HTTP POST` 请求，这会带来极高的握手重连开销。
-    3.  因此，在实际架构中，本地开发工具（如 IDE）优先选择 Stdio；而跨机房联邦 Agent 协调必须选用 SSE，并为大型资源文件建立独立的 Out-of-band（带外）流式文件下载链路，不可直接塞在 JSON-RPC 字符串中。
+### 误解 2：远程 MCP 连接一定要一直保持一个 SSE 流
+*   **澄清**：SSE 是服务端发送事件的机制。Streamable HTTP 可以使用 SSE，也允许普通 JSON 响应。
+    1. **stdio**：本地进程通过标准输入输出交换按行分隔的消息，日志应写到标准错误。
+    2. **Streamable HTTP**：客户端向 MCP 端点发送 POST。服务端可以返回 JSON 或事件流，客户端也可按需用 GET 请求事件流。
+    3. **旧版兼容**：旧的 HTTP+SSE 传输和 Streamable HTTP 不应混称。部署时要核对协议版本、会话恢复策略与访问控制。
 
 ### 误解 3：只要我们配置了符合 MCP 协议的 Tool，大模型在生成回复时就能 100% 保证调用顺序和执行的逻辑正确性
 *   **澄清**：这忽视了大模型概率生成与 Tool Use 循环的“幻觉与不确定性”。
@@ -673,7 +675,7 @@ else:
       q: '在 MCP 协议的三大核心原语中，Resources 和 Tools 存在着明显的物理特征与安全边界划分。下列关于它们的表述中，哪一个是正确的？',
       options: [
         'A. Resources 只能运行在 GPU 显存内部，而 Tools 只能用 Python 编写',
-        'B. Resources 代表了对外部数据上下文的“只读数据源”（如文件、元数据），由 Host 主动路由拉取，通常安全无副作用；而 Tools 代表了“具备副作用的动作执行器”（如删除文件、执行命令），在执行时 Host 必须实施用户主动授权（Consent Gate）以保安全',
+        'B. 资源提供可读取的上下文，工具暴露可调用操作，提示模板封装可复用交互',
         'C. Tools 代表了纯只读的提示词模板，而 Resources 专门负责执行 terminal 指令',
         'D. 它们没有任何区别，只是命名上的拼写不同'
       ],
@@ -681,15 +683,15 @@ else:
       explain: '这是 MCP 安全机制的核心。只读的 Resources（如文件内容）可以直接加载，而可能带来破坏副作用的 Tools（如修改/删除）必须经过 Host 卡点拦截并显示弹窗供用户手动确认（Consent Gate），以防外部 Server 提权作恶。'
     },
     {
-      q: '在 Stdio 通道中，为了防止粘包和半包现象、让异步 I/O 流的 Buffer 扫描器能够快速准确地切分出每个独立的 JSON-RPC 消息包，MCP 协议制定了什么样的包边界标识符？',
+      q: '在 MCP 的 stdio 传输中，连续发送的 JSON-RPC 消息用什么划分边界？',
       options: [
         'A. 使用 4 个反引号 ```` 作为卡点',
         'B. 使用 0xDEADBEEF 十六进制魔数作为开头',
-        'C. 强制要求每个完整的 JSON-RPC 消息包必须以一个换行符（`\\n`）作为结束边界标志',
+        'C. 在标准输入输出传输中，用换行符分隔完整消息',
         'D. 协议帧不需要任何边界，完全依赖 TCP 层的强一致性'
       ],
       answer: 2,
-      explain: '这是本地 Stdio 传输流的控制细节。由于 Stdio 数据是通过字节流异步灌入的，新旧包极易粘在一起，MCP 通过规范 `\\n` 换行符让 Server 和 Client 在内存中滑动扫描，提取出合法的完整 JSON 包后再进行反序列化。'
+      explain: '标准输入输出传输每条消息占一行，消息内部不能出现未转义的换行。Streamable HTTP 使用 HTTP 自身的报文或事件流规则。'
     }
   ]}
 />

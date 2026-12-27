@@ -28,6 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - run: node --test scripts/quiz-audit.test.js
       - run: npm run quality-gate
       - run: python3 labs/run_all.py
       - run: npm run typecheck

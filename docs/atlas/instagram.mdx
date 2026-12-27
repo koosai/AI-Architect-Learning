@@ -216,12 +216,14 @@ $$ LANGUAGE plpgsql;
     },
     {
       year: '2017',
-      title: '成熟期：Python 3 迁移与 Copy-on-Write 内存优化',
-      why: 'Django 单体占用巨量 RAM，uWSGI Worker 导致 Copy-on-Write 内存失效。',
-      change: '对 CPython 垃圾回收器 (GC) 进行重构，禁用 Prefork 后的 GC 引用计数调整，节省 30% 内存。'
+      title: '预派生进程与写时复制',
+      why: '垃圾收集扫描共享对象可能使内存页变脏，增加工作进程私有内存。',
+      change: '在评估循环引用风险后，可减少自动循环收集。CPython 的引用计数仍然工作。Python 3.7 又加入 gc.freeze()，可用于 fork 前冻结已有对象。'
     }
   ]}
 />
+
+**延伸核对**　[CPython垃圾收集接口](https://github.com/python/cpython/blob/main/Doc/library/gc.rst)
 
 ### 架构演进对比
 
@@ -306,7 +308,7 @@ $$ LANGUAGE plpgsql;
       q: 'Instagram 为什么选择在 PostgreSQL 内通过 PL/pgSQL 生成 ID，而不是引入外部 Snowflake 服务？',
       options: [
         'A. 因为 Snowflake 不支持 64 位整数',
-        'B. 为了减少一次跨网络 RPC 调用，且利用 DB 事务天然保证每毫秒 Sequence 唯一',
+        'B. 在分片本地组合时间、分片号和序号，减少远程发号请求',
         'C. 因为 PL/pgSQL 比 C++ 运行速度快 10 倍',
         'D. 为了防止数据库主机挂掉'
       ],
@@ -317,7 +319,7 @@ $$ LANGUAGE plpgsql;
       q: 'Instagram 如何解决明星用户（如 C罗）发帖导致的写扩散（Fanout）卡顿问题？',
       options: [
         'A. 禁止明星用户发帖',
-        'B. 将明星用户的发帖转为 Pull 模式，粉丝刷新 Feed 时动态拉取并合并 Timeline',
+        'B. 大 V 发帖只写发件箱，读时再合并',
         'C. 强制给所有粉丝发送手机短信通知',
         'D. 增加 10 倍的 Python 服务器'
       ],
@@ -325,15 +327,15 @@ $$ LANGUAGE plpgsql;
       explain: '混合 Fanout 策略对粉丝多的账号采用 Pull（读扩散），避免瞬间向数亿粉丝的 Feed 列表批量写入 Cache。'
     },
     {
-      q: 'Instagram 工程师团队在 Python 3 迁移中做出的核心内存优化是什么？',
+      q: '在预派生的 CPython 服务中，若希望避免循环垃圾收集扫描父进程对象引发写时复制，以下哪项准确？',
       options: [
-        'A. 完全禁用了 Python 垃圾回收机制中的引用计数机制（禁用 Prefork 后 GC 对 CoW 的破坏）',
-        'B. 用 Java 重写了所有 Django 模块',
-        'C. 将所有内存数据保存在 GPU 显存中',
-        'D. 强制限制每个 Worker 只能处理 1 个请求'
+        'A. 关闭自动循环收集，保留引用计数',
+        'B. 停止引用计数，只保留自动循环收集',
+        'C. 开启更频繁的全堆收集，避免页面变脏',
+        'D. 关闭循环收集后，所有对象都不再释放'
       ],
       answer: 0,
-      explain: 'uWSGI 的 Copy-on-Write 机制容易被 Python GC 遍历对象时的引用计数修改破坏。Instagram 团队通过重构 GC，大幅提升了 CoW 共享内存效率。'
+      explain: 'gc.disable() 关闭自动循环垃圾收集，引用计数仍工作。现代 CPython 还支持在 fork 前调用 gc.freeze()，子进程可恢复收集。应评估循环引用累积和实际内存占用。'
     }
   ]}
 />

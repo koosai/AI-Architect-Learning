@@ -293,7 +293,7 @@ python labs/month09/m9l7_reflection/test_reflection.py
       q: '在设计反思型 Agent（Reflective Agent）时，以下哪一种反馈机制具有最高的工程可靠性？',
       options: [
         'A. 模型在单次生成后，由自身的大脑直接进行“自我批判”（如：“我觉得我写得对不对？”）',
-        'B. 将生成的代码或工具参数传入外部物理沙箱（如 Compiler、JSON Schema 校验器、Test Runner）获取客观报错堆栈并作为反思输入',
+        'B. 交给隔离环境的测试、编译器或校验器验证，再反馈具体错误',
         'C. 忽略所有错误，一直原样重试，直到网络发生拥堵为止',
         'D. 让模型将 Temperature 设为 0 来直接消除编译错误'
       ],
@@ -304,7 +304,7 @@ python labs/month09/m9l7_reflection/test_reflection.py
       q: '为什么架构师必须在 Agent 的反思循环中强制设计“最大反思次数（Max Reflections）”与停止上限？',
       options: [
         'A. 因为不设上限会导致大模型的浮点数参数因为反思过多而溢出',
-        'B. 为了防止 Agent 陷入“追求完美但毫无意义的反复自我纠错”死循环，从而导致极高的 Token 推理开销和响应延迟',
+        'B. 限定改进轮次，避免收益递减时继续消耗预算',
         'C. 因为大模型每次反思都会导致本地硬盘扇区损坏',
         'D. 设上限是为了防止反思数据泄露给竞争对手'
       ],
@@ -314,10 +314,10 @@ python labs/month09/m9l7_reflection/test_reflection.py
     {
       q: '在 Reflexion 框架中，被提炼出的“语言形式教训”（如：由于缺少参数 X 导致 API 报错）通常会被保存在哪里？',
       options: [
-        'A. 固化在大模型的预训练权重（Weight）中',
-        'B. 写入短期工作记忆区（Scratchpad Context），作为下一轮生成时的前置约束上下文',
+        'A. 固化在大模型的预训练权重中',
+        'B. 写入短期工作记忆，作为下一轮的约束',
         'C. 保存在向量数据库的冷备份介质中，本轮不再读取',
-        'D. 直接通过物理内存修改 LLM 的显存偏置'
+        'D. 通过物理内存修改 LLM 的显存偏置'
       ],
       answer: 1,
       explain: 'Reflexion 框架通过外置的工作记忆区（Scratchpad）来充当“草稿本”。当某步失败并完成诊断后，教训以自然语言总结的方式记录进 Scratchpad 并拼装进下一轮推理 Prompt 中，从而使 Agent 带着对失败原因的理解进行改进。'

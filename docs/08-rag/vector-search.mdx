@@ -306,7 +306,7 @@ python labs/month08/m8l3_vector_search/test_search.py
       q: '在向量检索中引入元数据过滤（Metadata Filtering）时，Pre-filtering（先过滤后检索）比 Post-filtering（先检索后过滤）更常用，其根本原因是什么？',
       options: [
         'A. Pre-filtering 能够直接降低向量的维度，使检索更快',
-        'B. Post-filtering 在过滤掉不满足条件的数据后，可能会造成最终返回的结果数量远少于需要的 K 个，甚至为空',
+        'B. 检索后过滤可能使可用候选不足 K 条，应扩大候选或前置过滤',
         'C. Post-filtering 不支持 HNSW 索引图的跳转',
         'D. Pre-filtering 不需要存储任何元数据'
       ],
@@ -318,7 +318,7 @@ python labs/month08/m8l3_vector_search/test_search.py
       options: [
         'A. 搜索开始于最底部的第 0 层，逐步向上层稀疏图收敛',
         'B. HNSW 不支持增加或者删除向量，只能静态一次性构建',
-        'C. 搜索开始于顶部的稀疏图层，通过“大步路由”快速收敛到目标区域，然后降入更稠密的下层图做局部精确路由',
+        'C. 上层稀疏图快速接近目标，逐层下降并在底层细搜',
         'D. HNSW 的检索时间随向量数量呈线性增长（O(N)）'
       ],
       answer: 2,
@@ -327,7 +327,7 @@ python labs/month08/m8l3_vector_search/test_search.py
     {
       q: '当我们在向量数据库中将 HNSW 索引参数（如 M 或 efSearch）调大时，会产生什么工程取舍？',
       options: [
-        'A. 召回率（Recall）会提升，但查询延迟（Latency）和内存开销也会变高',
+        'A. 增加搜索宽度通常能改善召回，但会增加延迟',
         'B. 召回率会降低，但查询速度会变快',
         'C. 向量的维度会自动被压缩',
         'D. 只会增加磁盘存储，对内存和检索延迟没有影响'

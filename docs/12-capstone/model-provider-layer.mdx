@@ -292,7 +292,7 @@ python labs/month12/m12l4_provider/test_provider.py
       q: '在软件架构中，依赖倒置原则 (Dependency Inversion Principle, DIP) 核心解决的是什么耦合问题？在大模型接入设计中应如何落地？',
       options: [
         'A. 它解决了代码行数过多导致的编译缓慢；应通过把所有 Python 代码写在一个大函数里落地',
-        'B. 它实现了高层逻辑与低层具体实现的解耦。在模型层落地时，应设计一个统一的模型调用基类（如 ModelProvider 接口），让 RAG 和 Agent 只依赖基类的抽象方法（如 generate），而把 Mock/Local/OpenAI 作为具体的底层子类实现进行可拔插切换',
+        'B. 业务代码依赖统一接口，替换供应商只需调整适配层',
         'C. 它实现了数据库表与向量索引的自动物理绑定',
         'D. 它通过在 prompt 里声明 API 秘钥来防止信息泄露'
       ],
@@ -303,7 +303,7 @@ python labs/month12/m12l4_provider/test_provider.py
       q: '以下关于 Mock Provider 在毕业系统中的设计价值的评估，哪项最为全面、符合架构师视角？',
       options: [
         'A. Mock Provider 只是在没有买到 API Key 时用来应付编译的临时漏洞，系统上线后应该将其物理删除',
-        'B. Mock Provider 是一等公民（First-class Citizen）。它不仅能提供低成本、高效率的本地离线自动化单元测试与 CI 门禁，也是保证系统在评审、离线和断网等演示极端环境里能平稳“带伤运行”的终极兜底策略',
+        'B. 提供可重复的本地演示与故障模拟，保留真实接口的契约测试',
         'C. Mock Provider 可以自动升级本地 Llama 8B 模型的参数精度',
         'D. Mock Provider 仅在 PyRunner 里可用，无法用于命令行 CLI 演示'
       ],
@@ -313,9 +313,9 @@ python labs/month12/m12l4_provider/test_provider.py
     {
       q: '当模型 Provider 层被抽离为独立的适配层后，以下关于它对系统未来演进影响的表述，正确的是：',
       options: [
-        'A. 它使得后续添加输入/输出护栏、成本计量、Trace 追踪等 Month 11 横切面组件时，有了一个天然且集中的统一挂载点（类似于迷你网关），省去了在每个业务功能里重复编写拦截代码的开销',
+        'A. 在统一调用边界接入计量、护栏与追踪，减少各业务模块重复实现',
         'B. 它会极大地降低系统的运行并发吞吐，必须尽早将其还原为直连具体 API 模式',
-        'C. 它会强制要求本地必须部署多张 GPU 显卡，导致开发成本暴增',
+        'C. 它会要求本地必须部署多张 GPU 显卡，导致开发成本暴增',
         'D. 它会导致 Docusaurus build 时发生 broken links 的静态链接编译错误'
       ],
       answer: 0,

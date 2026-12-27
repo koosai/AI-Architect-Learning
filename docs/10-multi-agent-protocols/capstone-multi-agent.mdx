@@ -285,8 +285,8 @@ python labs/month10/m10l12_briefing/test_briefing.py
     {
       q: '在设计本章“研究简报”多 Agent 实战项目时，我们选择使用多 Agent 架构的“唯一硬理由（Hard Rationale）”是什么？',
       options: [
-        'A. 仅仅是因为该场景需要同时向 5 个外部搜索引擎发送 API 请求',
-        'B. 单 Agent 在扮演“作家”的同时进行自我校对，无法破除确认偏误与自评偏差；只有引入一个“独立的 Critic（评审员）”以第三方只读视角专门挑错，才能保证简报的最终事实性与质量',
+        'A. 仅是因为该场景需要同时向 5 个外部搜索引擎发送 API 请求',
+        'B. 独立审查者可用不同目标检查作者因自评偏差遗漏的问题',
         'C. 因为该系统需要使用 MCP 协议来执行删除物理文件的危险命令',
         'D. 因为多 Agent 模式会自动将 Token 的消耗成本减半'
       ],
@@ -297,8 +297,8 @@ python labs/month10/m10l12_briefing/test_briefing.py
       q: '在本章 Capstone 系统的四步构建流程中，我们是如何实现防止级联越权和非安全发布事故的？',
       options: [
         'A. 给 Publisher Agent 授予全局 Root 权限，以使其自动规避 API 限流限制',
-        'B. 在 Publisher 触发外发操作的前置拦截卡点，强行部署“系统级安全闸（HITL 物理卡点）”，并仅为其绑定专有的最小只写发布工具',
-        'C. 允许所有的 Worker Agent 在发现错误时自行回滚物理数据库',
+        'B. 把人工审批放在发布工具执行之前，校验通过后才允许实际外发',
+        'C. 允许所有 Worker Agent 在发现错误时自行回滚物理数据库',
         'D. 不进行任何物理拦截，完全信赖 Critic Agent 给出 100% 正确的评审意见'
       ],
       answer: 1,
@@ -309,7 +309,7 @@ python labs/month10/m10l12_briefing/test_briefing.py
       options: [
         'A. 采用简单的多数决投票对文本直接进行拼接，不做任何去重和语义调和',
         'B. 彻底抛弃 Researcher 的证据，完全依赖 Writer 的幻觉生成 Briefing',
-        'C. 结构化写入黑板，将异构资料依据 schema 规范分类，并在存在分歧时引入 Supervisor 仲裁（Arbitrator），或在分歧巨大时暴露风险标记直接上报人工（HITL）',
+        'C. 按约定字段把资料与来源写入共享状态，供其他角色读取',
         'D. 将所有交互状态以非结构化 Chat History 历史历史追加，并在瞬间烧尽全局预算'
       ],
       answer: 2,

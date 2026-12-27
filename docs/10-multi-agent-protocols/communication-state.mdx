@@ -258,7 +258,7 @@ python labs/month10/m10l4_blackboard/test_blackboard.py
       options: [
         'A. 大模型无法正常解析 Markdown 格式的对话记录',
         'B. 会导致对话历史被第三方截获，暴露用户 API Key 凭证',
-        'C. 容易导致“状态污染 (State Pollution)”——某一步 Agent 的错误幻觉会作为上下文垃圾传导给其他节点，并发生 Context 长度爆炸和“迷失在中间”现象',
+        'C. 多个角色覆盖同一字段，导致旧结果或错误信息污染后续步骤',
         'D. 自由文本通信会自动降低大模型的 Sampling Temperature'
       ],
       answer: 2,
@@ -268,9 +268,9 @@ python labs/month10/m10l4_blackboard/test_blackboard.py
       q: '在多智能体共享状态设计中，黑板模式（Blackboard）相比共享对话的最核心优势是什么？',
       options: [
         'A. 它不需要大模型扮演任何角色设定即可实现直接调用',
-        'B. 它实现了通信对话与系统共享状态的彻底解耦，每个 Agent 仅被授权读写黑板中与本职工作对齐的结构化字段，避免了冗余 Thought 文本的上下文干扰',
+        'B. 消息用于通知与协调，共享状态保存可查询的当前结果',
         'C. 它能够成倍提升大模型的 Token 生成速率并缩短单步延迟',
-        'D. 黑板模式能够用做物理容器隔离（Sandboxing）的直接替代品'
+        'D. 黑板模式能够用做物理容器隔离的直接替代品'
       ],
       answer: 1,
       explain: '黑板模式好比人类协作中把草稿纸（各自思考）和白板（最终公开结论）分离开。Agent 的 Thought 过程只保存在它自己的 local context 中，只有被验证合规的结构化 Output 才能写入黑板，消除了噪音扩散。'
@@ -279,7 +279,7 @@ python labs/month10/m10l4_blackboard/test_blackboard.py
       q: '在设计黑板写入防护机制以防御状态污染时，哪种工程手段最务实？',
       options: [
         'A. 提高 Agent 调用工具时的显存配置，增加模型并行检索开销',
-        'B. 强制进行 schema 写入校验、保留每个 artifact 的来源标记（Author），并将未验证的中间产物与最终一致性结论进行隔离/版本化存放',
+        'B. 校验写入结构并保留来源、版本和修改记录，发生冲突时显式处理',
         'C. 彻底禁止 Researcher 角色读取任何外部只读数据库',
         'D. 将所有消息都转化为自由文本，由一个全能的 Arbitrator 随时在线审查'
       ],

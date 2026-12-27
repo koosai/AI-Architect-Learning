@@ -261,9 +261,9 @@ python labs/month06/m6l2_reconcile/test_reconcile.py
     {
       q: '在 Kubernetes 中，‘声明式 API’与传统的‘命令式命令行脚本’相比，其实现‘自愈（Self-Healing）’的最关键机制是什么？',
       options: [
-        '因为声明式 API 会强制锁定服务器的物理磁盘，防止任何误删除。',
-        '声明式 API 仅定义‘期望的最终状态’（如指定副本数 replicas=3）。Kubernetes 内部的‘调和循环（Reconciliation Loop）’通过不断比对‘期望状态’与‘实际运行状态’来算出差异，并自动做出动作消除差异（补齐或删除 Pod）。这种以最终状态为导向的不断循环使得系统天然具备了容错和自动愈合能力。',
-        '因为声明式 API 在遇到网络分区时会自动转换成 AP 模式来保全节点活性。'
+        '声明式接口依靠客户端重复发送创建请求',
+        '提交期望状态，由控制器持续观察和修正偏差',
+        '由客户端定时删除和重建全部对象'
       ],
       answer: 1,
       explain: '调和循环是 K8s 自愈的源泉。命令式脚本（如‘启动容器’）是一次性触发的，如果中途宕机，系统无法恢复；调和循环通过不断比对最终状态与当前状态，确保系统随时逼近期望状态。'
@@ -271,9 +271,9 @@ python labs/month06/m6l2_reconcile/test_reconcile.py
     {
       q: '在 Kubernetes 核心架构中，Pod、Deployment 和 Service 各司其职。若要实现‘客户端访问一个固定的 IP/域名，并且该请求被负载均衡分发给多台在不断重建更新、IP 地址频繁变动的容器’，应当如何组合这三个对象？',
       options: [
-        '直接将所有流量发送给 Deployment，再由 Deployment 去动态重写 etcd 配置。',
-        '用 Pod 作为容器的最小调度载体；用 Deployment 负责声明并维持 Pod 的副本数量以及安全滚动升级；用 Service 通过标签选择器（Label Selector）与这一组 Pod 绑定，为其提供一个全局稳定的虚拟 IP（ClusterIP）和负载均衡入口。这样即使 Pod 因故障重建换了 IP，客户端访问 Service 依然稳定正常。',
-        '放弃 Service，由客户端直接监听 API Server 的 etcd 变动并自己维护负载均衡。'
+        'Deployment 直接转发流量，Service 负责滚动更新',
+        'Pod 承载容器，Deployment 管理副本更新，Service 提供稳定访问入口',
+        '放弃 Service，由客户端直接监听 API Server 的 etcd 变动并自己维护负载均衡'
       ],
       answer: 1,
       explain: 'K8s 服务发现的经典铁三角组合。Pod 是临时易逝的，Deployment 负责其生命周期与水平弹性伸缩，Service 充当稳定入口并动态追踪后端 Pod 的可用 IP 列表，解决服务端服务发现问题。'
@@ -281,9 +281,9 @@ python labs/month06/m6l2_reconcile/test_reconcile.py
     {
       q: '在 Kubernetes 架构设计中，控制面（Control Plane）与数据面（Data Plane）是如何解耦以保障业务吞吐的？',
       options: [
-        '控制面负责承载 100% 的用户业务 HTTP 流量，数据面仅用来记录审计日志。',
-        '控制面负责做出‘决策’和存储状态（如 etcd 存配置、Scheduler 选调度、API Server 处理交互，均不参与具体的业务包处理）；数据面（Node 节点）承载具体的业务容器进程并直接处理客户端的流量。这种分层保证了即使控制面发生网络阻塞或短暂故障，已经在数据面上运行的业务 Pod 依然可以正常服务、不受干扰。',
-        '控制面和数据面共享同一个 CPU 进程，依靠内存锁进行安全解耦。'
+        '工作节点负责全局调度，控制面负责启动容器',
+        '控制面决定调度与目标状态，工作节点运行容器并上报状态',
+        '控制面和数据面共享同一个 CPU 进程，依靠内存锁进行安全解耦'
       ],
       answer: 1,
       explain: '分布式系统控制与数据解耦的设计典范。控制面专注于控制逻辑与元数据存储，业务实际流量绝不经过控制面，从而保障了极高的业务吞吐量与极强的架构容错度。'

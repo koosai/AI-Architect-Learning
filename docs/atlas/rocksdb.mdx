@@ -454,8 +454,8 @@ print("\\n[Result] LSM memtable刷盘与compaction验证成功")
       q: '为什么说基于 LSM-Tree 架构的 RocksDB 相较于传统基于 B+ 树的数据库引擎（如 InnoDB）对闪存 SSD 硬件更加友好？',
       options: [
         'A. 因为 RocksDB 会强行关闭 SSD 硬盘的电源以节省功耗',
-        'B. 传统 B+ 树采用原地覆盖更新 (In-Place Update)，会引发大量的物理随机写，导致 SSD 闪存频发垃圾回收与严重的写放大磨损；而 RocksDB 将所有写入转换为物理上的内存追加与磁盘顺序追加写，极大延长了 SSD 寿命并提升写吞吐',
-        'C. 因为 RocksDB 只能运行在内存中，完全不需要向 SSD 物理硬盘写入任何数据',
+        'B. 把随机更新转为日志追加和内存写入，积累后批量生成有序文件',
+        'C. 因为 RocksDB 只能运行在内存中，无需向 SSD 物理硬盘写入任何数据',
         'D. 因为 RocksDB 强制使用 C 语言编写，不允许 C++ 或 Rust 进行调用'
       ],
       answer: 1,
@@ -465,7 +465,7 @@ print("\\n[Result] LSM memtable刷盘与compaction验证成功")
       q: 'RocksDB 中的 Bloom Filter（布隆过滤器）在读取链条中发挥了什么关键作用？',
       options: [
         'A. 负责对输入的敏感文本数据进行加密与解密处理',
-        'B. 它在不读取物理磁盘 SSTable 数据块的情况下，以极微小的内存空间精准判定某个 Key 是否“绝对不存在”。如果判断不存在，直接跳过该 SSTable，大幅减少了无效的磁盘读放大',
+        'B. 快速排除确定不含该键的表，减少磁盘读取',
         'C. 负责在内存溢出时自动删除最旧的数据',
         'D. 负责将 JSON 文档自动转化为关系型表格'
       ],
@@ -476,7 +476,7 @@ print("\\n[Result] LSM memtable刷盘与compaction验证成功")
       q: '关于 RocksDB 后台进行的 Compaction（压实/合并）操作，下列哪项描述是正确的？',
       options: [
         'A. Compaction 只是清空内存中的缓存，不会对磁盘文件做任何修改',
-        'B. 后台 Compaction 线程会选出重叠的 SSTable 文件进行多路归并排序，合并剔除旧时间戳数据与 Delete 墓碑标记（Tombstone），并重新生成有序的下一层 SSTable 文件',
+        'B. 合并有序文件，清除可安全丢弃的旧版本并控制读放大',
         'C. 每次 Compaction 都会彻底锁定整个数据库，期间禁止一切读写请求',
         'D. Compaction 只在服务器重启时手动触发一次'
       ],

@@ -380,25 +380,27 @@ Kafka 从 LinkedIn 内部的一个日志数据传输组件，演变为了世界�
       change: '推出基于顺序写磁盘日志的存储模型；制定基于 Offset 指针的 Pull 消费范式；使用外置 ZooKeeper 维护元数据。'
     },
     {
-      year: '2017',
-      title: 'Exactly-OnceSemantics 幂等与事务保障',
-      why: '随着 Kafka 从普通的日志传输层延伸到核心金融交易、账单统计等绝不能多一条也绝不能漏一条的支付场景。',
-      change: '引入 Transaction Coordinator 事务协调器角色；推出基于幂等键与双阶段提交（2PC）的端到端 Exactly-Once 极简实现协议。'
+      year: '2017（0.11）',
+      title: '幂等生产与事务',
+      why: '重试可能造成重复，流处理还要协调消费位点与输出。',
+      change: '可在同一 Kafka 事务中写入结果和消费位点，并由下游按已提交数据读取。外部数据库或邮件发送仍需额外的协调或幂等机制。'
     },
     {
-      year: '2021',
-      title: 'KRaft 去 ZooKeeper 时代拉开序幕',
-      why: '元数据完全依赖外部 ZooKeeper 同步，随着分区数达到 10 万以上，Zookeeper 写入吞吐瓶颈阻碍了整个集群的扩展，且节点失效倒换极慢。',
-      change: '发布 KIP-500 提案，推出内置 Raft 共识协议的 KRaft 模式；实现 Broker 内部元数据一致性，达成极速毫秒级分区的故障切换自愈。'
+      year: '2.8 → 3.3 → 4.0',
+      title: 'KRaft 从早期试用到唯一元数据模式',
+      why: '集群需要维护一致的分区与副本元数据。',
+      change: '2.8 提供早期试用，3.3 宣布面向新集群生产可用，4.0 移除 ZooKeeper 模式。升级旧集群前须先规划元数据迁移。'
     },
     {
-      year: '2024 至今',
-      title: '分层存储 (Tiered Storage) 云原生升级',
-      why: '昂贵的高速 NVMe 固态硬盘全部用来存盘历史的冷日志成本过高，业务需要长期保留几个月的数据且不影响写性能。',
-      change: '将存储引擎拆分为本地热存储与远程冷存储。自动将老分段（LogSegment）转储至对象存储（S3/GCS），冷读不占用 Broker 节点本地磁盘 I/O。'
+      year: '3.6 起',
+      title: '分层存储的早期版本',
+      why: '长期保留历史日志会占用本地磁盘。',
+      change: '3.6 提供早期试用。配置远端存储后，可将已关闭的日志段复制到远端，本地保留近期数据。远端读取仍需要网络和代理资源。'
     }
   ]}
 />
+
+**延伸核对**　[3.3升级说明](https://github.com/apache/kafka/blob/3.3.1/docs/upgrade.html) · [3.6分层存储](https://github.com/apache/kafka/blob/3.6.0/docs/upgrade.html) · [4.0升级条件](https://github.com/apache/kafka/blob/4.0.0/docs/upgrade.html)
 
 ---
 
@@ -623,7 +625,7 @@ else:
       q: '在 Kafka 的零拷贝技术中，通过 sendfile() 发送消息时，数据在操作系统内部的数据复制物理路径是怎样的？',
       options: [
         'A. 物理磁盘 -> 内核 Page Cache -> JVM 堆内存空间 -> 操作系统 Socket Buffer -> 网卡发送',
-        'B. 物理磁盘 -> 内核 Page Cache -> 直接写入网卡缓冲区 (不经过 JVM 用户态空间拷贝)',
+        'B. 从内核页缓存向套接字传输数据，避免经用户态缓冲区往返复制',
         'C. 生产者内存 -> 操作系统内核虚拟内存 -> 消费者用户内存 -> 磁盘持久',
         'D. 利用了 Java 内置的 Serializer 将消息通过线程间管道传递给 Socket'
       ],
@@ -631,22 +633,22 @@ else:
       explain: '零拷贝 sendfile() 的核心价值是彻底绕过用户态。它告诉内核直接将 Page Cache 中的页数据拷贝到网络 NIC Buffer，不需要复制一份到 JVM 的用户态中去，省去了 CPU 参与内存复制的昂贵开销，并削减了上下文切换的时延。'
     },
     {
-      q: '关于 Kafka 中高水位（High Watermark, HW）与日志末端位移（Log End Offset, LEO）之间的关系与在可见性中的作用，以下叙述正确的是哪一项？',
+      q: '在普通 Kafka 分区中，日志末端位置 LEO 和高水位 HW 分别表示什么？',
       options: [
         'A. LEO 决定了消费者最高能拉取的消息位置，HW 则用来限制 Leader 追加数据的写入速率',
         'B. HW 指针是由 Zookeeper 定期写入的，代表了集群中最慢那个 Broker 的绝对物理位移',
-        'C. LEO 代表各副本最新写入的消息偏移量；HW 代表 ISR 集合中所有副本共同写成功的最小 LEO。消费者最多只能读取到 HW 之前的已提交消息，以防 Leader 宕机引发脏读',
+        'C. LEO 指向副本下一写入位置，HW 是已复制提交的边界，读取还受隔离级别约束',
         'D. 如果 Follower 的 LEO 大于 Leader 的 LEO，系统会自动判定发生脑裂，强行将该 Follower 删除'
       ],
       answer: 2,
-      explain: '这是 Kafka 保障强一致性读写的重要防线。HW 限制了消费端可见。只有当 ISR 内的所有健康 Follower 均拉取并写成功了某条消息后，Leader 才会推进高水位（HW）。这就排除了“只有 Leader 写成功、Follower 还没存盘，消费者读取该消息后 Leader 瞬间挂掉，导致数据永久丢失并产生脏读”的致命场景。'
+      explain: 'LEO 是本副本下一条记录可写入的位置。HW 是已提交记录的排他上界。启用事务且采用 read_committed 时，消费者可见范围还受最后稳定偏移量 LSO 约束。'
     },
     {
       q: '在 Kafka 2.8 之后逐步引入的 KRaft 元数据管理模式中，它主要是为了解决 ZooKeeper 模式下的什么痛点？',
       options: [
         'A. 解决 Java 虚拟机运行过慢的局限，改为用 C++ 编写控制器',
         'B. 提升消息体的压缩效率，使得网络包能比 ZK 时代小 50%',
-        'C. 消除 ZooKeeper 作为外部第三方协调器在超多分区（几十万级）时由于 Leader 选举与元数据更新漫长导致的集群“脑死亡”瓶颈，利用内置 Raft 共识实现毫秒级的控制器选举与流式元数据复制自愈',
+        'C. 由内置控制器仲裁组管理元数据，移除外部 ZooKeeper 依赖',
         'D. 强制限制每个消费者只能使用 2PC 二阶段提交提交位移'
       ],
       answer: 2,

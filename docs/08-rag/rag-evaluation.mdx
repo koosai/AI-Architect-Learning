@@ -313,7 +313,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
     {
       q: '在 RAGAS 评测指标中，上下文精确率（Context Precision）和上下文召回率（Context Recall）分别针对什么故障表现进行诊断？',
       options: [
-        'A. Context Recall 针对的是答案所需的关键证据漏检；Context Precision 针对的是检索出太多无关的杂乱噪音干扰生成',
+        'A. 召回看参考答案所需的证据是否找全，精确率还关注相关片段是否排在前面',
         'B. Context Recall 针对的是模型回答答非所问；Context Precision 针对的是模型回答发生了编造',
         'C. Context Recall 针对的是数据库硬件延迟；Context Precision 针对的是内存锁死',
         'D. 它们都用来衡量大模型的逻辑推理深度，不针对检索'
@@ -325,7 +325,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
       q: 'RAG 系统运行中发现“最终答案的忠实度（Faithfulness）分值很低”，架构师应该优先从哪里开始排查？',
       options: [
         'A. 排查向量库，检查分块的 overlap 重叠范围是否足够大',
-        'B. 排查生成端，分析 Grounding Prompt 是否约束不够强、大模型是否发生幻觉，或者应当更换更强、采样温度调至最低的模型',
+        'B. 检查生成提示、引用约束和模型是否忠实使用给定证据',
         'C. 优先修改最前端的查询改写模板',
         'D. 更换 Embedding 模型以提高其相似度几何投影精度'
       ],
@@ -336,7 +336,7 @@ python labs/month08/m8l9_rag_eval/test_eval.py
       q: '为什么在严肃生产级 RAG 项目中，不能仅靠“端到端答案正确性（Answer Correctness）”这一个指标来指导整个系统的架构迭代？',
       options: [
         'A. 端到端指标会强行阻塞 CI 流水线',
-        'B. 因为端到端指标属于黑盒评测，即使发现答案错了，也无法得知究竟是检索器没有找到正确文档，还是生成器在拥有证据的前提下做出了错误推理',
+        'B. 最终答案的分数无法区分召回遗漏、排序错误和生成偏差',
         'C. 端到端评测的 API 费用必定比白盒分段评测贵出百倍',
         'D. 因为 Docusaurus v4 已经废除了端到端自动化测试标准'
       ],

@@ -388,19 +388,21 @@ Kubernetes 从一个玩具容器编排系统，一步步退火、抽象，演进
       change: '提出 Pod、Service、Label 核心抽象；引入单一 etcd 作为状态库；此时系统与 Docker 底层运行时存在强绑定。'
     },
     {
-      year: '2016-2018',
-      title: '容器战争终结与接口标准化 (CRI/CNI/CSI)',
-      why: '生态内部不同供应商（Docker、CoreOS、RedHat）各自利益冲突，且硬编码网络和存储阻碍了社区贡献，社区强烈要求与 Docker 解耦。',
-      change: '推出 Custom Resource Definition (CRD) 允许用户自定义资源；制定 CRI、CNI、CSI 三大接口规范，彻底将 Docker 退化为普通的底层运行时，确立了绝对的行业共识。'
+      year: '2016–2018',
+      title: '容器运行时接口与扩展资源',
+      why: '运行时集成和声明新资源属于两类扩展需求。',
+      change: 'CRI 约定 kubelet 与运行时之间的接口。CRD 用于向 Kubernetes API 添加自定义资源类型，通常配合控制器使用。'
     },
     {
-      year: '2020 至今',
-      title: 'Docker 弃用与云原生边缘化/GitOps 浪潮',
-      why: 'Docker 复杂的单体守护进程架构严重冗余且不直接兼容 CRI 规范，且容器应用延伸至边缘设备与跨云平台。',
-      change: '彻底废弃 dockershim 兼容层，转向超轻量 containerd Direct 模式；推动 K3s 边缘架构及以 ArgoCD 为代表的声明式声明同步 (GitOps)。'
+      year: '2020–2022',
+      title: '内置 dockershim 的弃用与移除',
+      why: 'Docker Engine 本身没有直接实现 CRI，早期 kubelet 通过适配层接入。',
+      change: '1.20 宣布弃用，1.24 从 kubelet 移除内置适配层。可使用 containerd、CRI-O 等实现，符合镜像规范的 Docker 构建产物仍可运行。'
     }
   ]}
 />
+
+**延伸核对**　[1.20弃用说明](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.20.md) · [1.24移除说明](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.24.md)
 
 ---
 
@@ -613,19 +615,19 @@ else:
     {
       q: '在 Kubernetes 控制器与 API Server 通信中，List-Watch 机制的 Watch 阶段为什么不需要使用频繁轮询（Polling）就能做到低时延状态变更响应？',
       options: [
-        'A. Watch 阶段基于 HTTP 长连接（Chunked Transfer Encoding）保持与服务端的连接，API Server 在 etcd 发生变更时会流式增量向客户端推送事件，实现了极低的时延和高网络效率',
+        'A. 先列出当前对象，再从资源版本开始订阅后续变化',
         'B. 控制器直接向 etcd 暴露了 TCP 连接，绕过 API Server 进行即时事件消费',
         'C. API Server 周期性（每隔 100 毫秒）强行向客户端发送广播数据包，不论是否有状态变化',
         'D. 客户端利用了手机移动端的短消息推送（SMS）协议进行状态分发'
       ],
       answer: 0,
-      explain: '这是 List-Watch 机制精妙之处。它利用了 HTTP Chunked 长连接。客户端只需在启动时 List 一次，随后便可以通过保持的长链接流式监听 API Server 的增量写入推送，完美兼顾了实时性与服务端的低开销。'
+      explain: '典型 List-Watch 客户端先获取对象与资源版本，再从该版本订阅变化。断线时可尝试续订。如果版本已过期，应重新列举并建立新订阅。'
     },
     {
       q: '当两个不同的 ReplicaSet 控制器在同一时刻尝试更新同一个 Pod 的副本状态时，Kubernetes API Server 是如何防止“写覆盖丢失”（Lost Update）以确保并发写入安全的？',
       options: [
         'A. 通过在 etcd 层面使用二阶段排他锁，强行将该 Pod 的所属键锁定 5 分钟，直至事务结束',
-        'B. API Server 内部维护资源版本号 resourceVersion。当写入请求提交的版本号与数据库当前最新版本不符时，会判定发生并发冲突，拦截并返回 HTTP 409 错误，由客户端捕获后进行乐观重试',
+        'B. 用资源版本做乐观并发控制，拒绝基于旧版本的冲突更新',
         'C. 调度器会直接强制杀死其中一个控制器的进程，确保只有一个控制器存活',
         'D. 采取“最后写入获胜”（LWW）策略，无条件使用最新时间戳的覆盖写冲掉旧版本数据'
       ],
@@ -637,7 +639,7 @@ else:
       options: [
         'A. kube-scheduler 负责在物理机上挂载网络和拉取镜像，kube-controller-manager 负责解析 YAML 并写入 etcd，Kubelet 负责把 Pod 绑定到节点名',
         'B. API Server 负责将实际容器运行起来，etcd 负责调度，Kubelet 作为协调器运行在 Master 节点',
-        'C. kube-scheduler 仅负责从候选节点中进行过滤与打分以做出调度决策，并将决策节点写入 Pod spec 中；真正的物理容器拉起与挂载则由对应工作节点上的 kubelet 监听到事件后执行',
+        'C. 调度器选择节点并提交绑定，节点上的 kubelet 协调运行时启动容器',
         'D. etcd 负责提供负载均衡和流量分发规则，API Server 负责周期性清空节点内存'
       ],
       answer: 2,

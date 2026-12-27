@@ -274,7 +274,7 @@ python labs/month10/m10l10_ops/test_ops.py
       q: '为什么在多智能体系统中，单凭每个 Worker Agent 各自的“局部停止条件与预算上限”是无法防范账单雪崩的？',
       options: [
         'A. 因为大模型会自动绕过 Worker 的本地局部预算校验',
-        'B. 因为多智能体链路经常进行跨节点循环交互，每个 Agent 就算单次不超支，累加起来的整条调用链的总 Token 开销依然会呈非线性暴涨。因此，必须在 Host/黑板层设立统一的“全局预算 (Global Budget)”来强行阻断',
+        'B. 多个角色可能互相触发调用，需共享全局预算与终止条件',
         'C. 局部预算会导致 Python 脚本中的 PyRunner 因格式校验失败而退出',
         'D. 局部预算会导致 Tracing Span 树无法记录 ParentID'
       ],
@@ -285,7 +285,7 @@ python labs/month10/m10l10_ops/test_ops.py
       q: '关于多 Agent 的“错误传播（Error Propagation）与隔离”，以下描述最准确的是？',
       options: [
         'A. 上游 Agent 返回的畸形或幻觉数据可以直接传递给下游，反正大模型可以自我过滤脏数据',
-        'B. 为了防止错误污染全链，必须在每一阶段 Agent 的输出出口设置强 JSONSchema 校验，并在发生 API 故障时通过“断路器 (Circuit Breaker)”触发降级与兜底策略，将爆炸半径框定在局部',
+        'B. 在每次交接时校验输入输出契约，拒绝不完整或不合规的中间结果',
         'C. 错误隔离是指将系统直接断网运行以防御恶意指令注入',
         'D. 错误隔离会导致分布式追踪 (Distributed Tracing) 的 Span ID 混乱'
       ],
@@ -295,7 +295,7 @@ python labs/month10/m10l10_ops/test_ops.py
     {
       q: '如何将传统的“可观测性 (Observability)”工程经验无缝迁移至智能体运维？',
       options: [
-        'A. 将智能体看作是一个个分布式微服务节点。利用唯一的 TraceID 在全链条交互中进行传递，记录下每个节点的入参、出参、响应时延及 Token 开销，形成可视的完整调用 span 树',
+        'A. 为任务和各节点分配可关联的追踪标识，记录耗时、调用与错误',
         'B. 彻底废除 Tracing 分布式追踪，转而依靠 Agent 在 Thought 中自我记录 Log',
         'C. 让每个 Agent 都将各自的运行日志追加到共享的自由文本 Chat History 中',
         'D. 仅在部署到生产环境之后才启动日志记录'

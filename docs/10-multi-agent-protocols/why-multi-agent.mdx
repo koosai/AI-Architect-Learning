@@ -255,7 +255,7 @@ python labs/month10/m10l1_choose/test_choose.py
       q: '在多智能体系统设计中，“假多角色 (Pseudo-roles)”指的是什么？其主要弊端是什么？',
       options: [
         'A. 指不使用角色 Prompt 设定的 Agent，主要弊端是大模型无法理解自身的任务边界',
-        'B. 指把本该由一个 Agent 顺序完成的同质化步骤硬拆为多个 Agent，主要弊端是引入了无意义的跨节点通信协议，徒增了协调成本与 Token 费用',
+        'B. 把同一职责拆成多个名义角色，额外消耗通信与推理资源',
         'C. 指在同一个系统里混用开源与闭源模型，主要弊端是系统调试不方便',
         'D. 指不提供外部工具绑定的智能体，主要弊端是无法执行任何副作用动作'
       ],
@@ -267,7 +267,7 @@ python labs/month10/m10l1_choose/test_choose.py
       options: [
         'A. 因为单 Agent 无法同时装配两个不同的工具接口',
         'B. 自我反思在大模型多步执行后会被上下文窗口自动截断',
-        'C. 模型存在天然的“自评偏差 (Self-evaluation bias)”，倾向于包庇并合理化自己第一步的错误；而独立的审查 Agent 视角不同、上下文干净，更能客观指出逻辑缺陷',
+        'C. 独立评审能减轻生成者自评时对原有答案的偏好',
         'D. 独立审查 Agent 使用了更高的 Sampling Temperature，因此生成的答案随机性更强'
       ],
       answer: 2,
@@ -276,9 +276,9 @@ python labs/month10/m10l1_choose/test_choose.py
     {
       q: '面对多智能体系统的“协调成本 (Coordination Cost)”，架构师最务实的系统编排建议是什么？',
       options: [
-        'A. 允许所有 Agent 之间以自由文本聊天（Chat History）的形式网状自由协作',
+        'A. 允许所有 Agent 之间以自由文本聊天的形式网状自由协作',
         'B. 彻底废除多 Agent 架构，退回纯传统硬编码系统',
-        'C. 采用“确定性工作流 (Workflow) 主干编排 + 局部专精 Agent”的混合架构，用程序代码控制 Agent 间的控制流和结构化状态传递，拒绝自由散乱的 A2A 闲聊',
+        'C. 用确定性工作流控制任务交接，以结构化状态代替自由对话',
         'D. 将所有 Agent 的 Temperature 都调到最高，以加速网络状态同步'
       ],
       answer: 2,

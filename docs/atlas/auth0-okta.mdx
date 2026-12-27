@@ -442,8 +442,8 @@ print("\\n[Result] 授权码流程与规则引擎角色分配验证成功")
     {
       q: '在微服务与 SaaS 平台中，为什么使用 Auth0 的 JWKS（JSON Web Key Set）非对称验签能够实现“0 数据库 RPC 开销”？',
       options: [
-        'A. 因为 Auth0 把所有的用户密码都存在了客户端的 Cookie 里',
-        'B. 使用 RS256 非对称加密。Auth0 使用私钥签名 JWT，后端微服务只需定期下载并缓存 Auth0 的公钥集（JWKS），即可在本地纯 CPU 内存中校验签名与过期时间，完全不需要向 Auth0 或数据库发起网络查询',
+        'A. 因为 Auth0 把所有用户密码都存在了客户端的 Cookie 里',
+        'B. 由身份服务用私钥签名，资源服务使用对应公钥验证',
         'C. 依赖 CPU 的硬件重置指令直接跳过验证',
         'D. 主要是为了给服务器节省网线费用'
       ],
@@ -454,8 +454,8 @@ print("\\n[Result] 授权码流程与规则引擎角色分配验证成功")
       q: '在单页应用（SPA）与移动 App 中，OAuth 2.0 为什么要强制推荐使用“PKCE（Proof Key for Code Exchange）”授权码流程？',
       options: [
         'A. 因为 PKCE 能够把 API 的响应速度提升 10 倍',
-        'B. 防范授权码（Authorization Code）被截获攻击。SPA 和移动 App 无法安全保存 Client Secret，PKCE 通过在客户端生成动态哈希 Challenge/Verifier 机制，即使授权码被截获，黑客因没有 Verifier 也无法兑换 Token',
-        'C. 强制要求所有移动 App 必须用 Java 语言编写',
+        'B. 把授权码兑换与发起请求的客户端实例绑定',
+        'C. 要求所有移动 App 必须用 Java 语言编写',
         'D. 为了给用户自动填写手机号'
       ],
       answer: 1,
@@ -465,7 +465,7 @@ print("\\n[Result] 授权码流程与规则引擎角色分配验证成功")
       q: 'Auth0 提供的“Actions（或前身 Rules）”机制在多租户身份云架构中起到了什么核心作用？',
       options: [
         'A. 自动在数据库中生成假的随机用户',
-        'B. 提供了云端可扩展的身份管道钩子（Hooks）。允许开发者使用 JavaScript/Node.js 编写自定义逻辑（如登录后自动查风控、追加角色权限或触发二次 MFA），而无需修改 Auth0 核心引擎',
+        'B. 通过登录流程钩子插入自定义身份规则',
         'C. 强制将用户的密码发送给第三方广告商',
         'D. 自动把服务端的代码编译成 C 语言'
       ],

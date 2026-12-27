@@ -19,6 +19,7 @@
  */
 
 import fs from 'node:fs';
+import {auditQuizzes} from './quiz-audit.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -156,6 +157,7 @@ const expectUsage = new Map();
 /** @type {Map<string, Set<string>>} */
 const labRefs = new Map();
 
+const quizStats = new Map();
 const perFile = [];
 
 for (const file of files) {
@@ -211,15 +213,7 @@ for (const file of files) {
 
   // ---- 组件参数约定 (P1)：能编译、结构齐全，但约定漂移会导致静默渲染/判分错误 ----
   const quote = /(['"`])(?:\\.|(?!\1).)*\1/g;
-  // QuizCard: 数字 answer 须落在选项区间；选项 >= 2
-  for (const qm of content.matchAll(/options:\s*\[([\s\S]*?)\]\s*,\s*answer:\s*([^\n,]+)/g)) {
-    const nOpts = (qm[1].match(quote) || []).length;
-    const ans = qm[2].trim().replace(/,$/, '');
-    const line = lineOf(content, qm[0].slice(0, 24));
-    if (nOpts < 2) findings.p1.push(`[QUIZ] ${relPath}:${line} — QuizCard 选项仅 ${nOpts} 个`);
-    if (/^\d+$/.test(ans) && (Number(ans) < 0 || Number(ans) >= nOpts))
-      findings.p1.push(`[QUIZ] ${relPath}:${line} — QuizCard answer=${ans} 越出选项区间 0..${nOpts - 1}`);
-  }
+  findings.p1.push(...auditQuizzes(content, relPath, quizStats));
   // TradeoffExplorer: scores 长度须 == dimensions 长度；分值统一 0-5 刻度
   for (const tm of content.matchAll(/<TradeoffExplorer\b/g)) {
     const start = tm.index;
@@ -307,6 +301,10 @@ const c = (color, s) => (process.stdout.isTTY ? color + s + C.reset : s);
 
 console.log(c(C.bold, '\n=== 内容质量门禁报告 (Content Quality Gate) ===\n'));
 console.log(`扫描文件: ${files.length}  |  docs 根目录: ${rel(DOCS_DIR)}\n`);
+
+for (const [size, row] of quizStats) {
+  console.log(`${size} 选 1 共 ${row.total} 题，正确项最长 ${row.longest} 题，最短 ${row.shortest} 题（均含并列）`);
+}
 
 function printGroup(title, list, color) {
   console.log(c(color + C.bold, `${title} (${list.length})`));
